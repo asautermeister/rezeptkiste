@@ -1,0 +1,123 @@
+# Komplettes Beispiel: Rezeptkiste + Caddy (HTTPS automatisch per Let's Encrypt) + nächtliches Backup.
+# Ohne Klon des Repos nutzbar: diese Datei als docker-compose.yml und eine .env in einen leeren Ordner legen.
+#
+# Voraussetzungen:
+#   - ein Rechner/Server mit Docker und Compose (v2.23 oder neuer)
+#   - eine Domain bzw. Subdomain, deren DNS (A/AAAA) auf diesen Rechner zeigt
+#   - Ports 80 und 443 aus dem Internet erreichbar (für das Zertifikat), und noch von keinem
+#     anderen Webserver belegt – läuft schon einer, stattdessen compose.yaml aus dem Repo nehmen
+#
+# .env (chmod 600) mindestens mit:
+#   DOMAIN=rezepte.example.org
+#   APP_PASSWORD=…                      gemeinsames Start-Passwort
+#   SESSION_SECRET=…                    openssl rand -base64 48
+#   GEMINI_API_KEY=…                    oder EXTRACTOR=claude + ANTHROPIC_API_KEY, oder EXTRACTOR=mock zum Ausprobieren
+# Alle weiteren Einstellungen: .env.example im Repo.
+#
+# Starten:      docker compose up -d        → https://rezepte.example.org
+# Updates:      docker compose pull && docker compose up -d
+# Backup jetzt: docker compose exec backup sh /backup.sh now   (landet in ./backups)
+
+services:
+  app:
+    image: ${REZEPTKISTE_IMAGE:-ghcr.io/asautermeister/rezeptkiste:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      ORIGIN: https://${DOMAIN:?DOMAIN in .env setzen, z. B. rezepte.example.org}
+      ADDRESS_HEADER: X-Forwarded-For   # Caddy setzt den Header, das Login-Rate-Limit sieht so die echte IP
+      XFF_DEPTH: "1"
+    # Kein "ports:" – die App ist nur über Caddy erreichbar.
+    volumes:
+      - data:/data                      # Datenbank + Originalfotos
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]   # mit Docker als Snap (Ubuntu) diese Zeile entfernen
+    mem_limit: 768m
+    pids_limit: 128
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"                   # HTTP/3
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy-data:/data                # Zertifikate – nicht löschen, sonst neue Ausstellung
+      - caddy-config:/config
+    depends_on: [app]
+
+  backup:
+    image: alpine:3.22
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache sqlite tzdata >/dev/null && exec sh /backup.sh"]
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      BACKUP_TIME: ${BACKUP_TIME:-03:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    configs:
+      - source: backup_sh
+        target: /backup.sh
+    volumes:
+      - data:/data:ro
+      - ${BACKUP_PATH:-./backups}:/backups
+
+configs:
+  caddyfile:
+    content: |
+      {$$DOMAIN} {
+        encode zstd gzip
+        # bis zu 10 Handyfotos à 25 MB pro Rezept
+        request_body {
+          max_size 260MB
+        }
+        header {
+          Strict-Transport-Security "max-age=31536000"
+          -Server
+        }
+        reverse_proxy app:3000
+      }
+  backup_sh:
+    # Kopie von deploy/backup.sh ($$ statt $, weil Compose sonst Variablen ersetzt)
+    content: |
+        #!/bin/sh
+        # Nächtliches Backup: konsistente SQLite-Kopie + inkrementelle Kopie der Fotos.
+        # Läuft im Container "backup" (siehe compose.yaml).
+        set -eu
+        KEEP_DAYS="$${BACKUP_KEEP_DAYS:-30}"
+        AT="$${BACKUP_TIME:-03:30}"
+
+        run_backup() {
+        	stamp=$$(date +%Y-%m-%d_%H%M)
+        	mkdir -p /backups/db /backups/photos
+        	sqlite3 /data/rezeptkiste.db ".backup '/backups/db/rezeptkiste-$$stamp.db'"
+        	gzip -f "/backups/db/rezeptkiste-$$stamp.db"
+        	# Fotos ändern sich nie (Dateiname = Hash), daher reicht "nur neue kopieren"
+        	cp -a -u /data/photos/. /backups/photos/ 2>/dev/null || true
+        	find /backups/db -name 'rezeptkiste-*.db.gz' -mtime +"$$KEEP_DAYS" -delete
+        	echo "$$(date -Iseconds) Backup ok: rezeptkiste-$$stamp.db.gz"
+        }
+
+        [ "$${1:-}" = "now" ] && { run_backup; exit 0; }
+
+        echo "Backup-Dienst gestartet, täglich um $$AT"
+        while true; do
+        	if [ "$$(date +%H:%M)" = "$$AT" ]; then
+        		run_backup || echo "$$(date -Iseconds) Backup FEHLGESCHLAGEN"
+        		sleep 61
+        	fi
+        	sleep 30
+        done
+
+volumes:
+  data:
+    name: rezeptkiste-data
+  caddy-data:
+  caddy-config:

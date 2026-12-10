@@ -1,0 +1,22 @@
+# Beispiel für Caddy als Reverse Proxy (holt das HTTPS-Zertifikat automatisch).
+# Block ins Caddyfile übernehmen, Domain und Port anpassen, dann: sudo systemctl reload caddy
+# Die Domain muss per DNS auf den Server zeigen. In .env: ORIGIN=https://rezepte.example.org,
+# ADDRESS_HEADER=X-Forwarded-For
+rezepte.example.org {
+	encode zstd gzip
+
+	# Fotos vom Handy können groß sein (bis 10 Fotos à 25 MB)
+	request_body {
+		max_size 260MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), interest-cohort=()"
+		-Server
+	}
+
+	# Login, Passwortschutz und Content-Security-Policy macht die App selbst.
+	# Port = HOST_PORT aus .env
+	reverse_proxy 127.0.0.1:3000
+}
