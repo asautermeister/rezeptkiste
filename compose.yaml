@@ -1,0 +1,60 @@
+# Rezeptkiste mit Docker Compose.
+#
+#   cp .env.example .env      # ausfüllen (mindestens ORIGIN, APP_PASSWORD, SESSION_SECRET, API-Key)
+#   docker compose up -d      # fertiges Image von ghcr.io holen und starten
+#   docker compose up -d --build   # stattdessen selbst aus dem Quellcode bauen
+#
+# Alle Einstellungen stehen in .env (nicht in git). Eigene Abweichungen, die nicht in .env passen,
+# gehören in eine compose.override.yaml neben dieser Datei – Compose liest sie automatisch mit.
+services:
+  app:
+    image: ${REZEPTKISTE_IMAGE:-ghcr.io/asautermeister/rezeptkiste:latest}
+    build: .
+    restart: unless-stopped
+    env_file:
+      # Geheimnisse (APP_PASSWORD, SESSION_SECRET, API-Keys). Standard: .env neben dieser Datei.
+      - path: ${REZEPTKISTE_ENV_FILE:-.env}
+    environment:
+      # Öffentliche Adresse der App, genau so, wie sie im Browser steht (ohne / am Ende)
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      # Hinter einem Reverse Proxy: ADDRESS_HEADER=X-Forwarded-For – sonst sieht das Login-Rate-Limit
+      # alle Anfragen mit der IP des Proxys. Ohne Proxy leer lassen.
+      ADDRESS_HEADER: ${ADDRESS_HEADER:-}
+      XFF_DEPTH: ${XFF_DEPTH:-1}
+      EXTRACTOR: ${EXTRACTOR:-gemini}         # gemini | claude | mock (Demo ohne API-Aufruf)
+    ports:
+      # Standard: nur auf diesem Rechner erreichbar (für einen Reverse Proxy davor).
+      # Zum Ausprobieren im Heimnetz HOST_BIND=0.0.0.0 setzen.
+      - "${HOST_BIND:-127.0.0.1}:${HOST_PORT:-3000}:3000"
+    volumes:
+      - data:/data                # Datenbank + Originalfotos
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    # "no-new-privileges" wäre gut, verhindert aber mit Docker als Snap (Ubuntu) den Start.
+    # Mit normalem Docker in compose.override.yaml ergänzen:  security_opt: [no-new-privileges:true]
+    mem_limit: 768m               # Bildverarbeitung (sharp) braucht etwas Luft
+    pids_limit: 128
+    logging:
+      driver: local
+      options: { max-size: "5m", max-file: "3" }
+
+  backup:
+    image: alpine:3.22
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache sqlite tzdata >/dev/null && exec /backup.sh"]
+    environment:
+      TZ: ${TZ:-Europe/Berlin}
+      BACKUP_TIME: ${BACKUP_TIME:-03:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - data:/data:ro
+      - ${BACKUP_PATH:-./backups}:/backups
+      - ./deploy/backup.sh:/backup.sh:ro
+    logging:
+      driver: local
+      options: { max-size: "1m", max-file: "2" }
+
+volumes:
+  data:
+    name: rezeptkiste-data

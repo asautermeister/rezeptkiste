@@ -1,0 +1,251 @@
+import { TAG_VERSION } from '#lib/tags.ts';
+import { db } from './db.ts';
+import { extractor } from './extractor/index.ts';
+import { getPhoto, photoForExtraction, savePhoto } from './photos.ts';
+import {
+	applyClassification,
+	createPendingRecipe,
+	extractedToInput,
+	recipesToClassify,
+	saveRecipe,
+	setDishPhoto,
+	setRecipeStatus
+} from './recipes.ts';
+import { loadImage, loadRecipePage } from './webimport.ts';
+
+interface JobRow {
+	id: number;
+	type: 'extract' | 'import' | 'classify';
+	recipe_id: number | null;
+	payload: string;
+	attempts: number;
+}
+
+interface ExtractPayload {
+	photoIds: number[];
+	createdBy: string;
+	cookbook?: string | null;
+	page?: string | null;
+	/** „Rezept von“, beim Hochladen angegeben; die Erkennung darf es überschreiben, wenn es auf der Vorlage steht */
+	origin?: string | null;
+}
+
+interface ImportPayload {
+	/** Seite, die geladen wird – oder nur Quelle, wenn `text` eingefügt wurde */
+	url: string | null;
+	/** von Hand eingefügter Rezepttext (z. B. wenn die Seite automatische Abrufe sperrt) */
+	text?: string | null;
+	createdBy: string;
+}
+
+export const MAX_PASTE_CHARS = 30_000;
+
+/** Letzte Übernahme eines Rezepts, um sie mit demselben Inhalt zu wiederholen. */
+function lastImport(recipeId: number): ImportPayload | null {
+	const row = db()
+		.prepare(`SELECT payload FROM jobs WHERE recipe_id = ? AND type = 'import' ORDER BY id DESC LIMIT 1`)
+		.get(recipeId) as { payload: string } | undefined;
+	return row ? (JSON.parse(row.payload) as ImportPayload) : null;
+}
+
+export function canRetry(recipeId: number, photoCount: number) {
+	return photoCount > 0 || lastImport(recipeId) !== null;
+}
+
+export function enqueueImport(recipeId: number, payload: ImportPayload) {
+	db()
+		.prepare(`INSERT INTO jobs (type, recipe_id, payload) VALUES ('import', ?, ?)`)
+		.run(recipeId, JSON.stringify(payload));
+	kick();
+}
+
+export function enqueueExtraction(recipeId: number, payload: ExtractPayload) {
+	db()
+		.prepare(`INSERT INTO jobs (type, recipe_id, payload) VALUES ('extract', ?, ?)`)
+		.run(recipeId, JSON.stringify(payload));
+	kick();
+}
+
+/** Erkennung für ein bestehendes Rezept erneut anstoßen (z. B. nach Fehler). */
+export function retryExtraction(recipeId: number, by: string) {
+	const photoIds = (
+		db().prepare('SELECT photo_id FROM recipe_photos WHERE recipe_id = ? ORDER BY position').all(recipeId) as {
+			photo_id: number;
+		}[]
+	).map((r) => r.photo_id);
+	const { source_text, origin, source_url } = db()
+		.prepare('SELECT source_text, origin, source_url FROM recipes WHERE id = ?')
+		.get(recipeId) as { source_text: string | null; origin: string | null; source_url: string | null };
+	setRecipeStatus(recipeId, 'processing');
+	if (photoIds.length === 0) {
+		const last = lastImport(recipeId);
+		if (last || source_url) {
+			enqueueImport(recipeId, { url: last?.text ? last.url : source_url, text: last?.text ?? null, createdBy: by });
+			return;
+		}
+	}
+	enqueueExtraction(recipeId, { photoIds, createdBy: by, cookbook: source_text, origin });
+}
+
+async function runExtract(job: JobRow) {
+	const payload = JSON.parse(job.payload) as ExtractPayload;
+	const recipeId = job.recipe_id!;
+	const photos = payload.photoIds.map((id) => {
+		const p = getPhoto(id);
+		if (!p) throw new Error(`Foto ${id} fehlt`);
+		return p;
+	});
+	const images = await Promise.all(photos.map(photoForExtraction));
+	const ex = extractor();
+	const out = await ex.extract(images, { cookbook: payload.cookbook, page: payload.page });
+
+	db()
+		.prepare(
+			`UPDATE jobs SET provider = ?, model = ?, tokens_in = ?, tokens_out = ?, result = ? WHERE id = ?`
+		)
+		.run(out.provider, out.model, out.tokensIn ?? null, out.tokensOut ?? null, JSON.stringify(out.raw ?? out.result), job.id);
+
+	const { recipes, uncertain } = out.result;
+	if (recipes.length === 0) {
+		setRecipeStatus(recipeId, 'error', 'Auf den Fotos wurde kein Rezept erkannt.');
+		return;
+	}
+	const hint = uncertain.length ? `Schwer lesbar: ${uncertain.join('; ')}` : null;
+	recipes.forEach((r, i) => {
+		const id = i === 0 ? recipeId : createPendingRecipe(payload.photoIds, payload.createdBy, payload.origin ?? null);
+		const source = [payload.cookbook, payload.page ? `S. ${payload.page}` : null].filter(Boolean).join(', ');
+		const input = extractedToInput(r, source || null);
+		input.origin = input.origin || payload.origin || null;
+		if (hint) input.notes = [input.notes, `⚠ ${hint}`].filter(Boolean).join('\n\n');
+		saveRecipe(id, input, { status: 'review', by: payload.createdBy, lang: r.source_lang || 'de', tagsVersion: TAG_VERSION });
+	});
+}
+
+/** Rezept von einer Webseite: Seite lesen, KI bringt den Text ins Rezeptformat, Bild wird Gericht-Foto. */
+async function runImport(job: JobRow) {
+	const payload = JSON.parse(job.payload) as ImportPayload;
+	const recipeId = job.recipe_id!;
+	let page: { url: string | null; text: string; author: string | null; siteName: string | null; imageUrl: string | null };
+	if (payload.text) {
+		const host = payload.url ? new URL(payload.url).hostname.replace(/^www\./, '') : null;
+		page = { url: payload.url, text: payload.text, author: null, siteName: host, imageUrl: null };
+		console.log(`Import aus eingefügtem Text, ${payload.text.length} Zeichen${payload.url ? ` (${payload.url})` : ''}`);
+	} else if (payload.url) {
+		page = await loadRecipePage(payload.url);
+		console.log(`Import ${page.url}: ${page.text.length} Zeichen`);
+	} else {
+		throw new Error('Weder Link noch Text angegeben.');
+	}
+	const out = await extractor().extractText(page.text, { url: page.url });
+
+	db()
+		.prepare(`UPDATE jobs SET provider = ?, model = ?, tokens_in = ?, tokens_out = ?, result = ? WHERE id = ?`)
+		.run(out.provider, out.model, out.tokensIn ?? null, out.tokensOut ?? null, JSON.stringify(out.raw ?? out.result), job.id);
+
+	const r = out.result.recipes[0];
+	if (!r) {
+		setRecipeStatus(recipeId, 'error', payload.text ? 'Im eingefügten Text wurde kein Rezept gefunden.' : 'Auf der Seite wurde kein Rezept gefunden.');
+		return;
+	}
+	const input = extractedToInput(r, null);
+	input.source_url = page.url;
+	input.origin = input.origin || page.author || page.siteName;
+	saveRecipe(recipeId, input, { status: 'review', by: payload.createdBy, lang: r.source_lang || 'de', tagsVersion: TAG_VERSION });
+
+	if (page.imageUrl) {
+		try {
+			const file = await loadImage(page.imageUrl);
+			if (file) {
+				const photo = await savePhoto(file, { kind: 'dish', uploadedBy: payload.createdBy });
+				setDishPhoto(recipeId, photo.id, payload.createdBy);
+			}
+		} catch (err) {
+			// Bild ist nur Zugabe – Rezept bleibt trotzdem erhalten
+			console.warn(`Import ${page.url}: Bild nicht übernommen:`, err instanceof Error ? err.message : err);
+		}
+	}
+}
+
+/** Gang und feste Kategorien für alle noch nicht eingeordneten Rezepte nachtragen – ein Job, in Päckchen zu 25. */
+export function enqueueClassify() {
+	const open = db().prepare(`SELECT 1 FROM jobs WHERE type = 'classify' AND status IN ('queued', 'running')`).get();
+	if (!open) db().prepare(`INSERT INTO jobs (type, payload) VALUES ('classify', '{}')`).run();
+	kick();
+}
+
+export function classifyRunning() {
+	return !!db().prepare(`SELECT 1 FROM jobs WHERE type = 'classify' AND status IN ('queued', 'running')`).get();
+}
+
+export function lastClassifyError() {
+	const row = db()
+		.prepare(`SELECT status, error FROM jobs WHERE type = 'classify' ORDER BY id DESC LIMIT 1`)
+		.get() as { status: string; error: string | null } | undefined;
+	return row?.status === 'error' ? row.error : null;
+}
+
+async function runClassify() {
+	const tried = new Set<number>();
+	for (;;) {
+		const batch = recipesToClassify(200).filter((r) => !tried.has(r.id)).slice(0, 25);
+		if (!batch.length) return;
+		batch.forEach((r) => tried.add(r.id));
+		const { results } = await extractor().classify(batch);
+		const ids = new Set(batch.map((b) => b.id));
+		for (const r of results) if (ids.has(r.id)) applyClassification(r.id, r.course, r.tags);
+		console.log(`Einordnung: ${results.length} von ${batch.length} Rezepten`);
+	}
+}
+
+let running = false;
+
+async function tick() {
+	if (running) return;
+	running = true;
+	try {
+		for (;;) {
+			const job = db()
+				.prepare(
+					`UPDATE jobs SET status = 'running', attempts = attempts + 1
+					 WHERE id = (SELECT id FROM jobs WHERE status = 'queued' ORDER BY id LIMIT 1) RETURNING *`
+				)
+				.get() as JobRow | undefined;
+			if (!job) break;
+			try {
+				const started = Date.now();
+				console.log(`Job ${job.id} (${job.type}) gestartet, Rezept ${job.recipe_id}`);
+				if (job.type === 'extract') await runExtract(job);
+				else if (job.type === 'import') await runImport(job);
+				else if (job.type === 'classify') await runClassify();
+				console.log(`Job ${job.id} fertig nach ${((Date.now() - started) / 1000).toFixed(1)} s`);
+				db().prepare(`UPDATE jobs SET status = 'done', finished_at = datetime('now') WHERE id = ?`).run(job.id);
+			} catch (err) {
+				let msg = err instanceof Error ? err.message : String(err);
+				if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+					msg = 'Zeitüberschreitung – die KI hat nicht rechtzeitig geantwortet.';
+				}
+				console.error(`Job ${job.id} fehlgeschlagen:`, err);
+				db()
+					.prepare(`UPDATE jobs SET status = 'error', error = ?, finished_at = datetime('now') WHERE id = ?`)
+					.run(msg, job.id);
+				if (job.recipe_id) setRecipeStatus(job.recipe_id, 'error', `${job.type === 'import' ? 'Übernahme' : 'Erkennung'} fehlgeschlagen: ${msg}`);
+			}
+		}
+	} finally {
+		running = false;
+	}
+}
+
+function kick() {
+	setImmediate(() => void tick());
+}
+
+let started = false;
+export function startWorker() {
+	if (started) return;
+	started = true;
+	// Nach einem Neustart hängengebliebene Jobs wieder einreihen
+	db().prepare(`UPDATE jobs SET status = 'queued' WHERE status = 'running'`).run();
+	kick();
+	setInterval(() => void tick(), 10_000).unref();
+}
