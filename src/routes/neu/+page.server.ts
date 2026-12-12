@@ -1,8 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { enqueueExtraction, enqueueImport, MAX_PASTE_CHARS } from '#lib/server/jobs.ts';
+import { enqueueExtraction, importNow, MAX_PASTE_CHARS } from '#lib/server/jobs.ts';
 import { savePhoto } from '#lib/server/photos.ts';
-import { createImportRecipe, createPendingRecipe, listOrigins, saveRecipe } from '#lib/server/recipes.ts';
-import { ImportError, loadRecipePage, parseUrl } from '#lib/server/webimport.ts';
+import { createPendingRecipe, listOrigins, saveRecipe } from '#lib/server/recipes.ts';
+import { ImportError, parseUrl } from '#lib/server/webimport.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Erste Internetadresse in einem Text (beim Teilen steckt der Link oft im Text statt im url-Feld). */
@@ -43,24 +43,16 @@ export const actions: Actions = {
 					return fail(400, { ...back, linkError: err instanceof ImportError ? err.message : 'Ungültiger Link.' });
 				}
 			}
-			if (url && !pasted) {
-				// Seite gleich hier laden: Ist sie gesperrt oder kaputt, entsteht kein Rezept –
-				// stattdessen bleibt das Formular mit Fehlermeldung und offenem Textfeld stehen.
-				let page;
-				try {
-					page = await loadRecipePage(url.href);
-				} catch (err) {
-					if (!(err instanceof ImportError)) console.error('Link-Import fehlgeschlagen:', err);
-					const msg = err instanceof ImportError ? err.message : 'Die Seite konnte nicht geladen werden.';
-					return fail(400, { ...back, linkError: msg, pasteOpen: true });
-				}
-				const { text, author, siteName, imageUrl } = page;
-				const id = createImportRecipe(page.url, by);
-				enqueueImport(id, { url: page.url, page: { text, author, siteName, imageUrl }, createdBy: by });
-				redirect(303, `/rezept/${id}`);
+			// Gleich hier übernehmen: Ist die Seite gesperrt oder findet die KI kein Rezept,
+			// entsteht keins – das Formular bleibt mit Fehlermeldung und offenem Textfeld stehen.
+			let id: number;
+			try {
+				id = await importNow({ url: url?.href ?? null, text: pasted || null, createdBy: by });
+			} catch (err) {
+				if (!(err instanceof ImportError)) console.error('Übernahme fehlgeschlagen:', err);
+				const msg = err instanceof ImportError ? err.message : 'Das Rezept konnte nicht übernommen werden.';
+				return fail(400, { ...back, linkError: msg, pasteOpen: true });
 			}
-			const id = createImportRecipe(url?.href ?? null, by);
-			enqueueImport(id, { url: url?.href ?? null, text: pasted || null, createdBy: by });
 			redirect(303, `/rezept/${id}`);
 		}
 

@@ -53,6 +53,9 @@ export class MockExtractor implements RecipeExtractor {
 	/** Webseiten-Import: übernimmt den Titel aus dem Text („Titel: …“), Rest fest. */
 	async extractText(text: string, hints: ExtractorHints): Promise<ExtractionOutput> {
 		await new Promise((r) => setTimeout(r, 800));
+		// zum Testen der Fehlerfälle
+		if (/MOCK:KEIN-REZEPT/.test(text)) return { provider: this.name, model: 'mock', result: { script: 'print', confidence: 'low', uncertain: [], recipes: [] } };
+		if (/MOCK:FEHLER/.test(text)) throw new Error('Testfehler der Erkennung.');
 		const title = /^Titel: (.+)$/m.exec(text)?.[1] ?? 'Rezept von einer Webseite';
 		return {
 			provider: this.name,

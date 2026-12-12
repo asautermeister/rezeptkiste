@@ -4,6 +4,7 @@ import { extractor } from './extractor/index.ts';
 import { getPhoto, photoForExtraction, savePhoto } from './photos.ts';
 import {
 	applyClassification,
+	createImportRecipe,
 	createPendingRecipe,
 	extractedToInput,
 	recipesToClassify,
@@ -11,7 +12,7 @@ import {
 	setDishPhoto,
 	setRecipeStatus
 } from './recipes.ts';
-import { loadImage, loadRecipePage } from './webimport.ts';
+import { ImportError, loadImage, loadRecipePage } from './webimport.ts';
 
 interface JobRow {
 	id: number;
@@ -128,52 +129,110 @@ async function runExtract(job: JobRow) {
 	});
 }
 
-/** Rezept von einer Webseite: Seite lesen, KI bringt den Text ins Rezeptformat, Bild wird Gericht-Foto. */
-async function runImport(job: JobRow) {
-	const payload = JSON.parse(job.payload) as ImportPayload;
-	const recipeId = job.recipe_id!;
-	let page: { url: string | null; text: string; author: string | null; siteName: string | null; imageUrl: string | null };
+type ImportPage = { url: string | null; text: string; author: string | null; siteName: string | null; imageUrl: string | null };
+type Extracted = Awaited<ReturnType<ReturnType<typeof extractor>['extractText']>>;
+
+/** Text für die Übernahme: eingefügt, schon geladen oder jetzt von der Seite geholt. */
+async function importPage(payload: ImportPayload): Promise<ImportPage> {
 	if (payload.text) {
 		const host = payload.url ? new URL(payload.url).hostname.replace(/^www\./, '') : null;
-		page = { url: payload.url, text: payload.text, author: null, siteName: host, imageUrl: null };
 		console.log(`Import aus eingefügtem Text, ${payload.text.length} Zeichen${payload.url ? ` (${payload.url})` : ''}`);
-	} else if (payload.page) {
-		page = { url: payload.url, ...payload.page };
-		console.log(`Import ${payload.url}: ${page.text.length} Zeichen (beim Absenden geladen)`);
-	} else if (payload.url) {
-		page = await loadRecipePage(payload.url);
-		console.log(`Import ${page.url}: ${page.text.length} Zeichen`);
-	} else {
-		throw new Error('Weder Link noch Text angegeben.');
+		return { url: payload.url, text: payload.text, author: null, siteName: host, imageUrl: null };
 	}
-	const out = await extractor().extractText(page.text, { url: page.url });
+	if (payload.page) {
+		console.log(`Import ${payload.url}: ${payload.page.text.length} Zeichen (beim Absenden geladen)`);
+		return { url: payload.url, ...payload.page };
+	}
+	if (payload.url) {
+		const page = await loadRecipePage(payload.url);
+		console.log(`Import ${page.url}: ${page.text.length} Zeichen`);
+		return page;
+	}
+	throw new Error('Weder Link noch Text angegeben.');
+}
 
+const noRecipeText = (payload: ImportPayload) =>
+	payload.text ? 'Im eingefügten Text wurde kein Rezept gefunden.' : 'Auf der Seite wurde kein Rezept gefunden.';
+
+function recordExtraction(jobId: number, out: Extracted) {
 	db()
 		.prepare(`UPDATE jobs SET provider = ?, model = ?, tokens_in = ?, tokens_out = ?, result = ? WHERE id = ?`)
-		.run(out.provider, out.model, out.tokensIn ?? null, out.tokensOut ?? null, JSON.stringify(out.raw ?? out.result), job.id);
+		.run(out.provider, out.model, out.tokensIn ?? null, out.tokensOut ?? null, JSON.stringify(out.raw ?? out.result), jobId);
+}
 
-	const r = out.result.recipes[0];
-	if (!r) {
-		setRecipeStatus(recipeId, 'error', payload.text ? 'Im eingefügten Text wurde kein Rezept gefunden.' : 'Auf der Seite wurde kein Rezept gefunden.');
-		return;
-	}
+function saveImported(recipeId: number, r: Extracted['result']['recipes'][number], page: ImportPage, by: string) {
 	const input = extractedToInput(r, null);
 	input.source_url = page.url;
 	input.origin = input.origin || page.author || page.siteName;
-	saveRecipe(recipeId, input, { status: 'review', by: payload.createdBy, lang: r.source_lang || 'de', tagsVersion: TAG_VERSION });
+	saveRecipe(recipeId, input, { status: 'review', by, lang: r.source_lang || 'de', tagsVersion: TAG_VERSION });
+}
 
-	if (page.imageUrl) {
-		try {
-			const file = await loadImage(page.imageUrl);
-			if (file) {
-				const photo = await savePhoto(file, { kind: 'dish', uploadedBy: payload.createdBy });
-				setDishPhoto(recipeId, photo.id, payload.createdBy);
-			}
-		} catch (err) {
-			// Bild ist nur Zugabe – Rezept bleibt trotzdem erhalten
-			console.warn(`Import ${page.url}: Bild nicht übernommen:`, err instanceof Error ? err.message : err);
+/** Bild der Seite als Gericht-Foto übernehmen – nur Zugabe, Fehler werden bloß protokolliert. */
+async function importImage(recipeId: number, page: ImportPage, by: string) {
+	if (!page.imageUrl) return;
+	try {
+		const file = await loadImage(page.imageUrl);
+		if (file) {
+			const photo = await savePhoto(file, { kind: 'dish', uploadedBy: by });
+			setDishPhoto(recipeId, photo.id, by);
 		}
+	} catch (err) {
+		console.warn(`Import ${page.url}: Bild nicht übernommen:`, err instanceof Error ? err.message : err);
 	}
+}
+
+function errorText(err: unknown) {
+	if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+		return 'Zeitüberschreitung – die KI hat nicht rechtzeitig geantwortet.';
+	}
+	return err instanceof Error ? err.message : String(err);
+}
+
+/**
+ * Link oder eingefügten Text gleich beim Absenden übernehmen. Ein Rezept entsteht nur, wenn
+ * die Seite geladen und darin ein Rezept erkannt wurde – sonst `ImportError` mit Meldung fürs Formular.
+ * Das Bild der Seite kommt danach im Hintergrund dazu.
+ */
+export async function importNow(payload: ImportPayload): Promise<number> {
+	const page = await importPage(payload);
+	let out: Extracted;
+	try {
+		out = await extractor().extractText(page.text, { url: page.url });
+	} catch (err) {
+		console.error('Übernahme: Erkennung fehlgeschlagen:', err);
+		throw new ImportError(`Die Erkennung ist fehlgeschlagen: ${errorText(err)} Bitte später noch einmal versuchen.`);
+	}
+	const r = out.result.recipes[0];
+	if (!r) throw new ImportError(noRecipeText(payload));
+
+	const recipeId = createImportRecipe(page.url, payload.createdBy);
+	const job = db()
+		.prepare(
+			`INSERT INTO jobs (type, status, recipe_id, payload, attempts, finished_at)
+			 VALUES ('import', 'done', ?, ?, 1, datetime('now')) RETURNING id`
+		)
+		.get(recipeId, JSON.stringify(payload)) as { id: number };
+	recordExtraction(job.id, out);
+	saveImported(recipeId, r, page, payload.createdBy);
+	void importImage(recipeId, page, payload.createdBy);
+	return recipeId;
+}
+
+/** Übernahme im Hintergrund – nur noch für „Erneut versuchen“ bei älteren fehlgeschlagenen Rezepten. */
+async function runImport(job: JobRow) {
+	const payload = JSON.parse(job.payload) as ImportPayload;
+	const recipeId = job.recipe_id!;
+	const page = await importPage(payload);
+	const out = await extractor().extractText(page.text, { url: page.url });
+	recordExtraction(job.id, out);
+
+	const r = out.result.recipes[0];
+	if (!r) {
+		setRecipeStatus(recipeId, 'error', noRecipeText(payload));
+		return;
+	}
+	saveImported(recipeId, r, page, payload.createdBy);
+	await importImage(recipeId, page, payload.createdBy);
 }
 
 /** Gang und feste Kategorien für alle noch nicht eingeordneten Rezepte nachtragen – ein Job, in Päckchen zu 25. */
@@ -230,10 +289,7 @@ async function tick() {
 				console.log(`Job ${job.id} fertig nach ${((Date.now() - started) / 1000).toFixed(1)} s`);
 				db().prepare(`UPDATE jobs SET status = 'done', finished_at = datetime('now') WHERE id = ?`).run(job.id);
 			} catch (err) {
-				let msg = err instanceof Error ? err.message : String(err);
-				if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-					msg = 'Zeitüberschreitung – die KI hat nicht rechtzeitig geantwortet.';
-				}
+				const msg = errorText(err);
 				console.error(`Job ${job.id} fehlgeschlagen:`, err);
 				db()
 					.prepare(`UPDATE jobs SET status = 'error', error = ?, finished_at = datetime('now') WHERE id = ?`)

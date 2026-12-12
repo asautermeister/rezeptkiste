@@ -70,7 +70,11 @@
 			</label>
 		</details>
 		<button class="primary" type="submit" disabled={linkBusy}>{linkBusy ? 'Wird übernommen …' : 'Rezept übernehmen'}</button>
-		<p class="muted hint">Zutaten, Schritte und Bild werden von der Seite übernommen und zum Prüfen vorgelegt.</p>
+		<p class="muted hint" aria-live="polite">
+			{linkBusy
+				? 'Die KI liest das Rezept – das dauert meist unter einer Minute. Bitte die Seite so lange offen lassen.'
+				: 'Zutaten, Schritte und Bild werden von der Seite übernommen und zum Prüfen vorgelegt.'}
+		</p>
 	</form>
 {/snippet}
 
