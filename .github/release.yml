@@ -1,0 +1,13 @@
+# Gruppen für die automatisch erzeugten Release-Notizen (nach PR-Labels)
+changelog:
+  exclude:
+    labels: [intern]
+  categories:
+    - title: Neu
+      labels: [enhancement]
+    - title: Behoben
+      labels: [bug]
+    - title: Dokumentation
+      labels: [documentation]
+    - title: Sonstiges
+      labels: ['*']

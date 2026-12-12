@@ -1,0 +1,53 @@
+# Legt zu jedem Versions-Tag (v1.2.3) einen GitHub-Release mit automatisch erzeugten Notizen an.
+# Das Docker-Image zum Tag baut parallel .github/workflows/image.yml.
+#
+# Ablauf: Version per PR in package.json erhöhen, mergen, dann auf main taggen:
+#   git tag v1.2.3 origin/main && git push origin v1.2.3
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag passt zu package.json
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg=$(node -p "require('./package.json').version")
+          if [ "$tag" != "$pkg" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version $pkg in package.json"
+            exit 1
+          fi
+
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME gibt es schon (z. B. über die GitHub-Oberfläche angelegt) – nichts zu tun."
+            exit 0
+          fi
+          version="${GITHUB_REF_NAME#v}"
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          cat > notes.md <<NOTES
+          **Docker-Image** (amd64 und arm64; wird parallel gebaut, ist nach einigen Minuten verfügbar):
+
+          \`\`\`
+          ${image}:${version}
+          \`\`\`
+
+          Aktualisieren: \`docker compose pull && docker compose up -d\` – oder fest auf diese Version:
+          \`REZEPTKISTE_IMAGE=${image}:${version}\` in \`.env\`.
+          NOTES
+          prerelease=""
+          case "$version" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Rezeptkiste $version" \
+            --notes-file notes.md --generate-notes $prerelease

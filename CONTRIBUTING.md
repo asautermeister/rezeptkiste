@@ -28,4 +28,18 @@ oder `EXTRACTOR=claude` mit `ANTHROPIC_API_KEY` setzen.
 - `src/lib/` – gemeinsame Logik: Einheiten, Zeiten, Kategorien (`tags.ts`), Restekiste
 - `KONZEPT.md` – Entscheidungen und Ausbaustufen
 
+## Releases (für Maintainer)
+
+1. Version per PR erhöhen: `npm version minor --no-git-tag-version` (bzw. `patch`/`major`), committen, mergen.
+2. Auf `main` taggen und pushen:
+
+   ```bash
+   git fetch origin && git tag v1.2.3 origin/main && git push origin v1.2.3
+   ```
+
+3. Den Rest machen die Actions: `release.yml` prüft, dass der Tag zur Version in `package.json` passt, und
+   legt den GitHub-Release mit Notizen aus den gemergten PRs an (gruppiert nach den Labels `enhancement`,
+   `bug`, `documentation`; `intern` wird ausgelassen). `image.yml` baut das Image `:1.2.3`, `:1.2`, `:1`
+   und `:latest`. Tags mit Zusatz (`v1.3.0-rc.1`) werden Vorab-Releases und ändern `:latest` nicht.
+
 Mit Beiträgen stimmst du zu, dass sie unter der [Apache License 2.0](LICENSE) stehen.
