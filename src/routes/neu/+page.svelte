@@ -57,7 +57,8 @@
 				autocomplete="off"
 			/>
 		</label>
-		<details open={data.pasteOpen || !!form?.pasted}>
+		{#if form?.linkError}<p class="error" role="alert">{form.linkError}</p>{/if}
+		<details open={data.pasteOpen || !!form?.pasted || (!!form && 'pasteOpen' in form)}>
 			<summary>Seite gesperrt? Rezepttext einfügen</summary>
 			<p class="muted hint">
 				Manche Seiten (z. B. REWE) lassen keinen automatischen Abruf zu. Dann auf der Seite Zutaten und
@@ -68,7 +69,6 @@
 				<textarea name="text" rows="8" placeholder="Zutaten … Zubereitung …" value={form?.pasted ?? data.sharedText}></textarea>
 			</label>
 		</details>
-		{#if form?.linkError}<p class="error" role="alert">{form.linkError}</p>{/if}
 		<button class="primary" type="submit" disabled={linkBusy}>{linkBusy ? 'Wird übernommen …' : 'Rezept übernehmen'}</button>
 		<p class="muted hint">Zutaten, Schritte und Bild werden von der Seite übernommen und zum Prüfen vorgelegt.</p>
 	</form>

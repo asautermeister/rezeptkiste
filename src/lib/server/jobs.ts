@@ -35,6 +35,8 @@ interface ImportPayload {
 	url: string | null;
 	/** von Hand eingefügter Rezepttext (z. B. wenn die Seite automatische Abrufe sperrt) */
 	text?: string | null;
+	/** schon beim Absenden geladene Seite – dann wird sie im Job nicht noch einmal abgerufen */
+	page?: { text: string; author: string | null; siteName: string | null; imageUrl: string | null };
 	createdBy: string;
 }
 
@@ -80,7 +82,12 @@ export function retryExtraction(recipeId: number, by: string) {
 	if (photoIds.length === 0) {
 		const last = lastImport(recipeId);
 		if (last || source_url) {
-			enqueueImport(recipeId, { url: last?.text ? last.url : source_url, text: last?.text ?? null, createdBy: by });
+			enqueueImport(recipeId, {
+				url: last?.text || last?.page ? last.url : source_url,
+				text: last?.text ?? null,
+				page: last?.page,
+				createdBy: by
+			});
 			return;
 		}
 	}
@@ -130,6 +137,9 @@ async function runImport(job: JobRow) {
 		const host = payload.url ? new URL(payload.url).hostname.replace(/^www\./, '') : null;
 		page = { url: payload.url, text: payload.text, author: null, siteName: host, imageUrl: null };
 		console.log(`Import aus eingefügtem Text, ${payload.text.length} Zeichen${payload.url ? ` (${payload.url})` : ''}`);
+	} else if (payload.page) {
+		page = { url: payload.url, ...payload.page };
+		console.log(`Import ${payload.url}: ${page.text.length} Zeichen (beim Absenden geladen)`);
 	} else if (payload.url) {
 		page = await loadRecipePage(payload.url);
 		console.log(`Import ${page.url}: ${page.text.length} Zeichen`);
