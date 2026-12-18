@@ -32,5 +32,9 @@ export const config = {
 		.split(',')
 		.map((s) => s.trim())
 		.filter((s) => s && s !== '-'),
+	/** OpenAI-kompatible API: OpenAI, Azure OpenAI (…/openai/v1) oder lokal, z. B. Ollama (http://host:11434/v1) */
+	openaiBaseUrl: env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+	/** bei lokalen Modellen meist nicht nötig */
+	openaiApiKey: process.env.OPENAI_API_KEY || undefined,
 	extractorEffort: env('EXTRACTOR_EFFORT', 'high') as 'low' | 'medium' | 'high' | 'xhigh' | 'max'
 };

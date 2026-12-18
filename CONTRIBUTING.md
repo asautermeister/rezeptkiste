@@ -11,7 +11,8 @@ DATA_DIR=./data APP_PASSWORD=test SESSION_SECRET=dev EXTRACTOR=mock npm run dev
 ```
 
 `EXTRACTOR=mock` liefert ein Beispielrezept ohne API-Aufruf. Für echte Erkennung `GEMINI_API_KEY`
-oder `EXTRACTOR=claude` mit `ANTHROPIC_API_KEY` setzen.
+oder `EXTRACTOR=claude` mit `ANTHROPIC_API_KEY` bzw. `EXTRACTOR=openai` mit `OPENAI_API_KEY`
+und `EXTRACTOR_MODEL` setzen.
 
 ## Vor einem Pull Request
 

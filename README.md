@@ -4,8 +4,8 @@ Familien-Rezeptbuch zum Selbsthosten: Rezepte abfotografieren (Kochbücher, Kart
 Handschrift), per KI in ein einheitliches Format bringen, prüfen, durchsuchen und zusammen nutzen.
 Die Originalfotos bleiben immer erhalten.
 
-> **English:** Self-hosted family recipe box. Snap a photo of a recipe page and an AI model (Gemini or
-> Claude) extracts ingredients and steps. Serving scaler, cooking timers, leftover finder, PDF export.
+> **English:** Self-hosted family recipe box. Snap a photo of a recipe page and an AI model (Gemini,
+> Claude or any OpenAI-compatible API) extracts ingredients and steps. Serving scaler, cooking timers, leftover finder, PDF export.
 > SvelteKit + SQLite, runs with Docker. The user interface is German only.
 
 ## Was sie kann
@@ -161,13 +161,20 @@ Austauschbar über `EXTRACTOR` (`src/lib/server/extractor/`):
 |---|---|---|---|
 | `gemini` (Standard) | `gemini-3.6-flash`, bei Überlastung Fallbacks | `GEMINI_API_KEY` | kostenlose Stufe mit Tageskontingent |
 | `claude` | `claude-opus-5-5` | `ANTHROPIC_API_KEY` | ca. 5–8 Cent pro Seite |
+| `openai` | – (`EXTRACTOR_MODEL` setzen) | `OPENAI_API_KEY`, ggf. `OPENAI_BASE_URL` | je nach Anbieter |
 | `mock` | – | – | – |
+
+`openai` spricht jede OpenAI-kompatible Schnittstelle: OpenAI selbst, Azure OpenAI
+(`OPENAI_BASE_URL=https://<ressource>.openai.azure.com/openai/v1`, Modell = Deployment-Name) oder ein
+lokales Modell, z. B. Ollama (`OPENAI_BASE_URL=http://<rechner>:11434/v1`, ohne Key). Das Modell muss
+Bilder verstehen und strukturierte Ausgabe (JSON Schema) unterstützen. Microsoft Copilot selbst hat keine
+solche Schnittstelle; die Modelle dahinter gibt es über Azure OpenAI.
 
 **Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos bzw. der Text an den gewählten
 KI-Anbieter, beim Neu-Einordnen nur Rezepttexte. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
 eigenen Server; die App lädt keine Schriften, Skripte oder Tracker von außen. Bei der kostenlosen
 Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen; wer das nicht will, nimmt die bezahlte
-Stufe oder `EXTRACTOR=claude`.
+Stufe, `EXTRACTOR=claude` oder ein lokales Modell über `EXTRACTOR=openai`.
 
 Ist das Tageskontingent aufgebraucht (z. B. beim Digitalisieren eines ganzen Kochbuchs), meldet die App
 das; Rezepte mit Fehler lassen sich später per „Erneut erkennen“ nachholen.

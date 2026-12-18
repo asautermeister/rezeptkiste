@@ -21,7 +21,7 @@ services:
       # alle Anfragen mit der IP des Proxys. Ohne Proxy leer lassen.
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-1}
-      EXTRACTOR: ${EXTRACTOR:-gemini}         # gemini | claude | mock (Demo ohne API-Aufruf)
+      EXTRACTOR: ${EXTRACTOR:-gemini}         # gemini | claude | openai | mock (Demo ohne API-Aufruf)
     ports:
       # Standard: nur auf diesem Rechner erreichbar (für einen Reverse Proxy davor).
       # Zum Ausprobieren im Heimnetz HOST_BIND=0.0.0.0 setzen.
