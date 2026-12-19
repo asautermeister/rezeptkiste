@@ -41,6 +41,25 @@ export function readSessionToken(token: string | undefined): Session | null {
 	}
 }
 
+/** Beliebige Daten signiert in ein Cookie packen (z. B. Zwischenstand der PocketID-Anmeldung). */
+export function signData(data: unknown) {
+	const payload = Buffer.from(JSON.stringify(data)).toString('base64url');
+	return `${payload}.${sign(payload)}`;
+}
+
+export function readSignedData<T>(token: string | undefined): T | null {
+	if (!token) return null;
+	const [payload, sig] = token.split('.');
+	if (!payload || !sig) return null;
+	const expected = sign(payload);
+	if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+	try {
+		return JSON.parse(Buffer.from(payload, 'base64url').toString()) as T;
+	} catch {
+		return null;
+	}
+}
+
 export function sessionCookieOptions(secure: boolean) {
 	return { path: '/', httpOnly: true, sameSite: 'lax' as const, secure, maxAge: config.sessionDays * 86400 };
 }

@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
-import { findAccount, getAccount, sharedLoginEnabled, touchLastSeen, type Account } from '#lib/server/accounts.ts';
+import { findAccount, getAccount, hasOwnLogin, sharedLoginEnabled, touchLastSeen, type Account } from '#lib/server/accounts.ts';
 import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { startWorker } from '#lib/server/jobs.ts';
 
@@ -8,7 +8,7 @@ export const init: ServerInit = () => {
 	startWorker();
 };
 
-const PUBLIC_PATHS = ['/login', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
+const PUBLIC_PATHS = ['/login', '/login/oidc', '/login/oidc/callback', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
 
 // „zuletzt gesehen“ höchstens alle 10 Minuten schreiben
 const lastTouch = new Map<number, number>();
@@ -23,16 +23,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// Cookie aus der Zeit vor den Benutzerkonten: nur gültig, solange das gemeinsame Passwort erlaubt ist
 		// und der Name kein eigenes Passwort hat. Dann auf das neue Format umstellen.
 		const a = findAccount(session.name);
-		if (a && !a.password_hash && !a.disabled && sharedLoginEnabled()) {
+		if (a && !hasOwnLogin(a) && !a.disabled && sharedLoginEnabled()) {
 			account = a;
 			event.cookies.set(SESSION_COOKIE, createSessionToken(a.id, a.session_version), sessionCookieOptions(event.url.protocol === 'https:'));
 		}
 	}
-	// Ohne eigenes Passwort zählt die Sitzung nur, solange das gemeinsame Passwort erlaubt ist
-	if (account && !account.password_hash && !sharedLoginEnabled()) account = undefined;
+	// Ohne eigenen Zugang (Passwort oder PocketID) zählt die Sitzung nur, solange das gemeinsame Passwort erlaubt ist
+	if (account && !hasOwnLogin(account) && !sharedLoginEnabled()) account = undefined;
 
 	event.locals.user = account
-		? { id: account.id, name: account.name, role: account.role, hasPassword: !!account.password_hash }
+		? { id: account.id, name: account.name, role: account.role, ownLogin: hasOwnLogin(account) }
 		: null;
 	if (account && Date.now() - (lastTouch.get(account.id) ?? 0) > 600_000) {
 		lastTouch.set(account.id, Date.now());

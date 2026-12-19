@@ -188,6 +188,20 @@ Modell, Token-Verbrauch und Rohantwort jeder Erkennung stehen in der Tabelle `jo
 - **Gemeinsames Passwort abschalten:** in der *Verwaltung*, sobald alle ein eigenes haben.
 - Passwort ändern oder „Andere Geräte abmelden“ meldet alle anderen Sitzungen ab.
 
+### Anmeldung über PocketID (OpenID Connect)
+
+Optional zusätzlich zum Passwort: Beim Anbieter (PocketID oder ein anderer OpenID-Connect-Dienst)
+einen Client mit der Rückleitungs-Adresse `<ORIGIN>/login/oidc/callback` anlegen und in `.env`
+`OIDC_ISSUER`, `OIDC_CLIENT_ID` und `OIDC_CLIENT_SECRET` setzen (siehe [`.env.example`](.env.example)).
+Dann erscheint auf der Anmeldeseite „Mit PocketID anmelden“.
+
+- Wer sich zum ersten Mal so anmeldet, bekommt automatisch ein Konto mit dem Namen vom Anbieter
+  (bei Gleichstand nummeriert). Wer hinein darf, regelt man beim Anbieter (z. B. erlaubte Gruppen in PocketID).
+- Bestehende Konten verknüpft man unter *Mein Profil* → „Mit PocketID verknüpfen“; Rezepte und Rolle bleiben.
+- Ein verknüpftes Konto zählt als eigener Zugang: Es bleibt angemeldet, wenn das gemeinsame Passwort
+  abgeschaltet wird, und ist über das gemeinsame Passwort nicht mehr erreichbar.
+- Gibt es noch keinen Admin, wird das erste Konto mit eigenem Zugang Admin – auch über PocketID.
+
 ## Was koche ich heute?
 
 Der Würfel auf der Startseite zieht ein zufälliges **Hauptgericht** (Filter: vegetarisch, bis 30 Min.).

@@ -167,7 +167,12 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 	(db) => {
 		db.exec('ALTER TABLE recipes ADD COLUMN tags_version INTEGER NOT NULL DEFAULT 0');
 		normalizeAllTags(db);
-	}
+	},
+	// 7: Anmeldung über OpenID Connect (z. B. PocketID) – Kennung „sub“ des Anbieters
+	`
+	ALTER TABLE persons ADD COLUMN oidc_sub TEXT;
+	CREATE UNIQUE INDEX persons_oidc_sub ON persons(oidc_sub) WHERE oidc_sub IS NOT NULL;
+	`
 ];
 
 function open() {
