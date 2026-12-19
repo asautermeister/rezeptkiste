@@ -41,6 +41,7 @@
 					<strong>{a.name}</strong>
 					{#if a.role === 'admin'}<span class="badge">Admin</span>{/if}
 					{#if a.disabled}<span class="badge error">gesperrt</span>{:else if !a.has_password}<span class="badge processing">kein eigenes Passwort</span>{/if}
+					{#if a.has_oidc}<span class="badge">PocketID</span>{/if}
 					{#if a.id === data.me}<span class="muted">(du)</span>{/if}
 					<div class="muted small">
 						{a.recipes} {a.recipes === 1 ? 'Rezept' : 'Rezepte'} · zuletzt da {date(a.last_seen_at)}

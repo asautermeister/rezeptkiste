@@ -18,9 +18,14 @@ export interface Account {
 	disabled: number;
 	session_version: number;
 	password_hash: string | null;
+	/** Kennung beim OpenID-Connect-Anbieter (PocketID), falls verknüpft */
+	oidc_sub: string | null;
 	last_seen_at: string | null;
 	created_at: string;
 }
+
+/** Eigener Zugang: Passwort oder verknüpftes PocketID-Konto (nicht nur das gemeinsame Passwort). */
+export const hasOwnLogin = (a: Pick<Account, 'password_hash' | 'oidc_sub'>) => !!a.password_hash || !!a.oidc_sub;
 
 export const MIN_PASSWORD = 8;
 export const INVITE_DAYS = 7;
@@ -64,7 +69,7 @@ export function passwordProblem(pw: string, confirm: string): string | null {
 // ---------------------------------------------------------------------------
 // Personen
 
-const SELECT = `SELECT id, name, role, disabled, session_version, password_hash, last_seen_at, created_at FROM persons`;
+const SELECT = `SELECT id, name, role, disabled, session_version, password_hash, oidc_sub, last_seen_at, created_at FROM persons`;
 
 export function getAccount(id: number) {
 	return db().prepare(`${SELECT} WHERE id = ?`).get(id) as Account | undefined;
@@ -77,7 +82,7 @@ export function findAccount(name: string) {
 export function listAccounts() {
 	return db()
 		.prepare(
-			`SELECT p.id, p.name, p.role, p.disabled, p.last_seen_at, p.created_at, p.password_hash IS NOT NULL AS has_password,
+			`SELECT p.id, p.name, p.role, p.disabled, p.last_seen_at, p.created_at, (p.password_hash IS NOT NULL OR p.oidc_sub IS NOT NULL) AS has_password, p.oidc_sub IS NOT NULL AS has_oidc,
 				(SELECT COUNT(*) FROM recipes r WHERE r.created_by_id = p.id) AS recipes
 			 FROM persons p ORDER BY p.disabled, p.name COLLATE NOCASE`
 		)
@@ -88,7 +93,9 @@ export function listAccounts() {
 		disabled: number;
 		last_seen_at: string | null;
 		created_at: string;
+		/** eigener Zugang (Passwort oder PocketID) */
 		has_password: number;
+		has_oidc: number;
 		recipes: number;
 	}[];
 }
@@ -98,7 +105,7 @@ export function touchLastSeen(id: number) {
 }
 
 function adminCount() {
-	return (db().prepare(`SELECT COUNT(*) AS n FROM persons WHERE role = 'admin' AND disabled = 0 AND password_hash IS NOT NULL`).get() as { n: number }).n;
+	return (db().prepare(`SELECT COUNT(*) AS n FROM persons WHERE role = 'admin' AND disabled = 0 AND (password_hash IS NOT NULL OR oidc_sub IS NOT NULL)`).get() as { n: number }).n;
 }
 
 /**
@@ -126,7 +133,7 @@ export function claimName(name: string): { account?: Account; error?: string } {
 	if (clean.length > 40) return { error: 'Der Name ist zu lang (max. 40 Zeichen).' };
 	const existing = findAccount(clean);
 	if (existing) {
-		if (existing.password_hash || existing.disabled) return { error: `„${existing.name}“ ist schon vergeben. Bitte einen anderen Namen wählen.` };
+		if (hasOwnLogin(existing) || existing.disabled) return { error: `„${existing.name}“ ist schon vergeben. Bitte einen anderen Namen wählen.` };
 		return { account: existing };
 	}
 	const row = db().prepare(`INSERT INTO persons (name) VALUES (?) RETURNING id`).get(clean) as { id: number };
@@ -313,10 +320,57 @@ export async function authenticate(
 	}
 	await verifyPassword(pw, DUMMY_HASH); // gleiche Antwortzeit
 	if (!sharedLoginEnabled() || !checkShared(pw)) return { error: 'Name oder Passwort stimmt nicht.' };
+	// Mit PocketID verknüpfte Namen gehören ihrem Konto – nicht über das gemeinsame Passwort erreichbar
+	if (account?.oidc_sub) return { error: 'Name oder Passwort stimmt nicht.' };
 	if (account?.disabled) return { error: 'Dieser Zugang ist gesperrt.' };
 	const claimed = account ? { account } : claimName(name);
 	if (claimed.error) return { error: claimed.error };
 	return { account: claimed.account };
+}
+
+// ---------------------------------------------------------------------------
+// Anmeldung über OpenID Connect (PocketID)
+
+export function findAccountByOidc(sub: string) {
+	return db().prepare(`${SELECT} WHERE oidc_sub = ?`).get(sub) as Account | undefined;
+}
+
+/** Bestehendes Konto mit dem Anbieter-Konto verknüpfen. */
+export function linkOidc(id: number, sub: string): string | null {
+	const other = findAccountByOidc(sub);
+	if (other && other.id !== id) return `Dieses Konto ist schon mit „${other.name}“ verknüpft.`;
+	db().transaction(() => {
+		const makeAdmin = adminCount() === 0;
+		db()
+			.prepare(`UPDATE persons SET oidc_sub = ?, role = CASE WHEN ? THEN 'admin' ELSE role END WHERE id = ?`)
+			.run(sub, makeAdmin ? 1 : 0, id);
+	})();
+	return null;
+}
+
+/** Verknüpfung lösen – nur mit eigenem Passwort, sonst käme die Person nicht mehr hinein. */
+export function unlinkOidc(id: number): string | null {
+	const a = getAccount(id);
+	if (!a?.password_hash) return 'Lege zuerst ein eigenes Passwort fest, sonst kannst du dich nicht mehr anmelden.';
+	db().prepare('UPDATE persons SET oidc_sub = NULL WHERE id = ?').run(id);
+	return null;
+}
+
+/**
+ * Neues Konto bei der ersten Anmeldung über den Anbieter. Ist der Name schon vergeben, wird
+ * nummeriert („Anna 2“) – bestehende Konten übernimmt man nur bewusst über „Verknüpfen“ im Profil.
+ */
+export function createOidcAccount(sub: string, name: string | null): Account {
+	const base = (name ?? '').trim().replace(/\s+/g, ' ').slice(0, 36) || 'Neues Mitglied';
+	return db().transaction(() => {
+		let clean = base;
+		for (let i = 2; findAccount(clean); i++) clean = `${base} ${i}`;
+		const makeAdmin = adminCount() === 0;
+		const row = db()
+			.prepare(`INSERT INTO persons (name, oidc_sub, role) VALUES (?, ?, ?) RETURNING id`)
+			.get(clean, sub, makeAdmin ? 'admin' : 'member') as { id: number };
+		return getAccount(row.id)!;
+	})();
 }
 
 // ---------------------------------------------------------------------------

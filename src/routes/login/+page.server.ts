@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { authenticate, sharedLoginEnabled } from '#lib/server/accounts.ts';
+import { oidcLabel } from '#lib/server/oidc.ts';
 import {
 	checkPassword,
 	createSessionToken,
@@ -16,7 +17,18 @@ function safeNext(next: string | null) {
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.user) redirect(303, safeNext(url.searchParams.get('next')));
-	return { shared: sharedLoginEnabled() };
+	const fehler = url.searchParams.get('fehler');
+	return {
+		shared: sharedLoginEnabled(),
+		oidc: oidcLabel(),
+		next: safeNext(url.searchParams.get('next')),
+		oidcError:
+			fehler === 'gesperrt'
+				? 'Dieser Zugang ist gesperrt.'
+				: fehler === 'pocketid'
+					? `Die Anmeldung über ${oidcLabel() ?? 'den Anbieter'} hat nicht geklappt. Bitte noch einmal versuchen.`
+					: null
+	};
 };
 
 export const actions: Actions = {

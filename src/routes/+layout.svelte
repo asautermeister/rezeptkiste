@@ -70,7 +70,7 @@
 	{#if page.url.searchParams.has('willkommen')}
 		<p class="nudge welcome">Willkommen in der Rezeptkiste, {data.user.name}!</p>
 	{/if}
-	{#if !data.user.hasPassword && page.url.pathname !== '/profil'}
+	{#if !data.user.ownLogin && page.url.pathname !== '/profil'}
 		<p class="nudge">
 			Du nutzt noch das gemeinsame Passwort. <a href="/profil#passwort">Eigenes Passwort festlegen</a>
 		</p>

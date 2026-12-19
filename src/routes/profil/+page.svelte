@@ -15,7 +15,9 @@
 <div class="cards">
 	<form method="POST" action="?/password" class="card stack" id="passwort">
 		<h2>{data.hasPassword ? 'Passwort ändern' : 'Eigenes Passwort festlegen'}</h2>
-		{#if !data.hasPassword}
+		{#if !data.hasPassword && data.oidcLinked}
+			<p class="muted small">Du meldest dich über {data.oidc ?? 'PocketID'} an. Ein Passwort brauchst du nur, wenn du dich auch ohne anmelden willst.</p>
+		{:else if !data.hasPassword}
 			<p class="notice">
 				Du meldest dich noch mit dem gemeinsamen Familien-Passwort an. Mit einem eigenen Passwort gehört der Name „{data.name}“ nur
 				dir – und du bleibst angemeldet, wenn das gemeinsame Passwort abgeschaltet wird.
@@ -34,6 +36,29 @@
 		{#if form?.pwOk}<p class="ok" role="status">✓ Passwort gespeichert.{#if form.nowAdmin}{' '}Als erstes Konto bist du jetzt Admin.{/if}</p>{/if}
 		<button class="primary">Passwort speichern</button>
 	</form>
+
+	{#if data.oidc}
+		<div class="card stack" id="pocketid">
+			<h2>{data.oidc}</h2>
+			{#if data.oidcLinked}
+				<p class="muted small">Dein Konto ist mit {data.oidc} verknüpft – du kannst dich dort mit einem Klick anmelden.</p>
+				{#if data.hasPassword}
+					<form method="POST" action="?/unlinkOidc" onsubmit={(e) => !confirm(`Verknüpfung mit ${data.oidc} lösen?`) && e.preventDefault()}>
+						<button>Verknüpfung lösen</button>
+					</form>
+				{/if}
+			{:else}
+				<p class="muted small">Verknüpfe dein Konto, dann meldest du dich künftig über {data.oidc} an. Deine Rezepte bleiben bei „{data.name}“.</p>
+				<!-- Link statt Formular: die Weiterleitung zum Anbieter verträgt sich so mit der CSP -->
+				<a class="button" href="/login/oidc?verknuepfen=1" data-sveltekit-reload>Mit {data.oidc} verknüpfen</a>
+			{/if}
+			{#if data.oidcStatus === 'ok'}<p class="ok" role="status">✓ Verknüpft.</p>{/if}
+			{#if data.oidcStatus === 'vergeben'}<p class="error" role="alert">Dieses {data.oidc}-Konto gehört schon zu einem anderen Namen in der Rezeptkiste.</p>{/if}
+			{#if data.oidcStatus === 'fehler'}<p class="error" role="alert">Das hat nicht geklappt. Bitte noch einmal versuchen.</p>{/if}
+			{#if form?.oidcError}<p class="error" role="alert">{form.oidcError}</p>{/if}
+			{#if form?.oidcUnlinked}<p class="ok" role="status">✓ Verknüpfung gelöst.</p>{/if}
+		</div>
+	{/if}
 
 	<form method="POST" action="?/name" class="card stack">
 		<h2>Name</h2>
@@ -70,7 +95,8 @@
 	.stack p {
 		margin: 0;
 	}
-	.stack button {
+	.stack button,
+	.stack .button {
 		justify-self: start;
 	}
 	.small,
