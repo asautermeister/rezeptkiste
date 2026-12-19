@@ -43,6 +43,12 @@ interface ImportPayload {
 
 export const MAX_PASTE_CHARS = 30_000;
 
+/** So oft darf ein Job angefangen werden, bevor er nach einem Neustart aufgegeben wird. */
+const MAX_ATTEMPTS = 3;
+
+/** So lange wartet „Rezept von einer Webseite“ auf die KI, bevor es im Hintergrund weitergeht. */
+const IMPORT_WAIT_MS = 20_000;
+
 /** Letzte Übernahme eines Rezepts, um sie mit demselben Inhalt zu wiederholen. */
 function lastImport(recipeId: number): ImportPayload | null {
 	const row = db()
@@ -192,15 +198,29 @@ function errorText(err: unknown) {
  * Link oder eingefügten Text gleich beim Absenden übernehmen. Ein Rezept entsteht nur, wenn
  * die Seite geladen und darin ein Rezept erkannt wurde – sonst `ImportError` mit Meldung fürs Formular.
  * Das Bild der Seite kommt danach im Hintergrund dazu.
+ *
+ * Braucht die KI länger als IMPORT_WAIT_MS, entsteht das Rezept sofort im Status „in Verarbeitung“
+ * und die Erkennung läuft im Hintergrund weiter – sonst bricht der Reverse Proxy die Anfrage ab
+ * (z. B. nginx nach 60 s), obwohl die App weiterarbeitet.
  */
 export async function importNow(payload: ImportPayload): Promise<number> {
 	const page = await importPage(payload);
+	const extraction = extractor().extractText(page.text, { url: page.url });
+	extraction.catch(() => {}); // Fehler werden unten bzw. in continueImport behandelt
+	let timer: NodeJS.Timeout | undefined;
+	const waited = new Promise<'weiter'>((resolve) => {
+		timer = setTimeout(() => resolve('weiter'), IMPORT_WAIT_MS);
+	});
 	let out: Extracted;
 	try {
-		out = await extractor().extractText(page.text, { url: page.url });
+		const first = await Promise.race([extraction, waited]);
+		if (first === 'weiter') return continueImport(payload, page, extraction);
+		out = first;
 	} catch (err) {
 		console.error('Übernahme: Erkennung fehlgeschlagen:', err);
 		throw new ImportError(`Die Erkennung ist fehlgeschlagen: ${errorText(err)} Bitte später noch einmal versuchen.`);
+	} finally {
+		clearTimeout(timer);
 	}
 	const r = out.result.recipes[0];
 	if (!r) throw new ImportError(noRecipeText(payload));
@@ -218,7 +238,47 @@ export async function importNow(payload: ImportPayload): Promise<number> {
 	return recipeId;
 }
 
-/** Übernahme im Hintergrund – nur noch für „Erneut versuchen“ bei älteren fehlgeschlagenen Rezepten. */
+/**
+ * Die laufende Erkennung aus importNow im Hintergrund zu Ende bringen. Der Job steht dabei auf
+ * `running` und enthält den geladenen Seitentext: Startet die App zwischendurch neu, setzt der
+ * Worker ihn mit genau diesem Inhalt fort (runImport), ohne die Seite erneut zu laden.
+ */
+function continueImport(payload: ImportPayload, page: ImportPage, extraction: Promise<Extracted>): number {
+	const recipeId = createImportRecipe(page.url, payload.createdBy);
+	const stored: ImportPayload = payload.text
+		? payload
+		: { ...payload, page: { text: page.text, author: page.author, siteName: page.siteName, imageUrl: page.imageUrl } };
+	const job = db()
+		.prepare(
+			`INSERT INTO jobs (type, status, recipe_id, payload, attempts) VALUES ('import', 'running', ?, ?, 1) RETURNING id`
+		)
+		.get(recipeId, JSON.stringify(stored)) as { id: number };
+	console.log(`Job ${job.id} (import): Erkennung dauert länger, läuft im Hintergrund weiter, Rezept ${recipeId}`);
+
+	void (async () => {
+		try {
+			const out = await extraction;
+			recordExtraction(job.id, out);
+			const r = out.result.recipes[0];
+			if (r) {
+				saveImported(recipeId, r, page, payload.createdBy);
+				await importImage(recipeId, page, payload.createdBy);
+			} else {
+				setRecipeStatus(recipeId, 'error', noRecipeText(payload));
+			}
+			db().prepare(`UPDATE jobs SET status = 'done', finished_at = datetime('now') WHERE id = ?`).run(job.id);
+			console.log(`Job ${job.id} fertig`);
+		} catch (err) {
+			const msg = errorText(err);
+			console.error(`Job ${job.id} fehlgeschlagen:`, err);
+			db().prepare(`UPDATE jobs SET status = 'error', error = ?, finished_at = datetime('now') WHERE id = ?`).run(msg, job.id);
+			setRecipeStatus(recipeId, 'error', `Übernahme fehlgeschlagen: ${msg}`);
+		}
+	})();
+	return recipeId;
+}
+
+/** Übernahme im Hintergrund – für „Erneut versuchen“ und nach einem Neustart während continueImport. */
 async function runImport(job: JobRow) {
 	const payload = JSON.parse(job.payload) as ImportPayload;
 	const recipeId = job.recipe_id!;
@@ -310,7 +370,18 @@ let started = false;
 export function startWorker() {
 	if (started) return;
 	started = true;
-	// Nach einem Neustart hängengebliebene Jobs wieder einreihen
+	// Nach einem Neustart hängengebliebene Jobs wieder einreihen – aber nicht endlos: Ein Job, der
+	// den Prozess selbst zum Absturz bringt (z. B. Speicherlimit), würde sonst bei jedem Start erneut laufen.
+	const stuck = db()
+		.prepare(
+			`UPDATE jobs SET status = 'error', error = 'Mehrfach abgebrochen (Neustart während der Verarbeitung).', finished_at = datetime('now')
+			 WHERE status = 'running' AND attempts >= ? RETURNING id, recipe_id, type`
+		)
+		.all(MAX_ATTEMPTS) as { id: number; recipe_id: number | null; type: JobRow['type'] }[];
+	for (const j of stuck) {
+		console.warn(`Job ${j.id} (${j.type}) nach ${MAX_ATTEMPTS} Versuchen aufgegeben`);
+		if (j.recipe_id) setRecipeStatus(j.recipe_id, 'error', `${j.type === 'import' ? 'Übernahme' : 'Erkennung'} mehrfach abgebrochen. Mit „Erneut versuchen“ noch einmal starten.`);
+	}
 	db().prepare(`UPDATE jobs SET status = 'queued' WHERE status = 'running'`).run();
 	kick();
 	setInterval(() => void tick(), 10_000).unref();

@@ -8,7 +8,8 @@ import { db } from './db.ts';
 export type PhotoSize = 'thumb' | 'view' | 'orig';
 const SIZES = { thumb: 480, view: 1600 } as const;
 
-const ALLOWED = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
+/** erlaubte Formate (laut sharp) → MIME-Typ, mit dem das Original ausgeliefert wird */
+const FORMATS: Record<string, string> = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heif: 'image/heif' };
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
 export interface PhotoRow {
@@ -37,7 +38,10 @@ export async function savePhoto(
 	const buf = Buffer.from(await file.arrayBuffer());
 	const meta = await sharp(buf).metadata().catch(() => null);
 	if (!meta?.format) throw new Error(`${file.name}: kein lesbares Bild`);
-	const mime = file.type && ALLOWED.has(file.type) ? file.type : `image/${meta.format}`;
+	// Nur Fotoformate – SVG, GIF, TIFF, PDF o. ä. liest sharp zwar auch, gehören aber nicht hierher.
+	// sharp meldet HEIC und AVIF beide als „heif“.
+	const mime = FORMATS[meta.format];
+	if (!mime) throw new Error(`${file.name}: kein unterstütztes Bildformat (JPEG, PNG, WebP, HEIC)`);
 
 	const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
 	const existing = db().prepare('SELECT * FROM photos WHERE sha256 = ?').get(sha256) as PhotoRow | undefined;
