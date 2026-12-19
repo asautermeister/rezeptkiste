@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ClassifyResultSchema, ExtractionResultSchema, type ClassifyResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, SYSTEM_PROMPT, userPrompt, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { CLASSIFY_PROMPT, describeVorlagen, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
 import { classifyUserPrompt, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 const ENDPOINT = process.env.GEMINI_ENDPOINT || 'https://generativelanguage.googleapis.com/v1beta/models/';
@@ -107,11 +107,12 @@ export class GeminiExtractor implements RecipeExtractor {
 	async extract(images: ExtractorImage[], hints: ExtractorHints): Promise<ExtractionOutput> {
 		const parts: unknown[] = [];
 		images.forEach((img, i) => {
-			parts.push({ text: `Bild ${i + 1} von ${images.length}:` });
+			parts.push({ text: `${vorlageLabel(img)} ${i + 1} von ${images.length}:` });
+			// Gemini liest PDFs direkt (Text und gescannte Seiten), genauso als inlineData
 			parts.push({ inlineData: { mimeType: img.mime, data: img.data.toString('base64') } });
 		});
-		parts.push({ text: userPrompt(hints) });
-		return this.recipe(SYSTEM_PROMPT, parts, `${images.length} Bild(ern)`);
+		parts.push({ text: userPrompt(hints, images) });
+		return this.recipe(SYSTEM_PROMPT, parts, describeVorlagen(images));
 	}
 
 	async extractText(text: string, hints: ExtractorHints): Promise<ExtractionOutput> {

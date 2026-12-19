@@ -3,7 +3,7 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	let previews = $state<{ url: string; name: string }[]>([]);
+	let previews = $state<{ url: string; name: string; pdf: boolean }[]>([]);
 	let busy = $state(false);
 	let linkBusy = $state(false);
 	let input: HTMLInputElement;
@@ -14,9 +14,17 @@
 		files ??= new DataTransfer();
 		for (const f of list) {
 			files.items.add(f);
-			previews.push({ url: URL.createObjectURL(f), name: f.name });
+			const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+			previews.push({ url: URL.createObjectURL(f), name: f.name, pdf });
 		}
 		input.files = files.files;
+	}
+
+	/** „2 Fotos“, „1 PDF“, „1 Foto, 1 PDF“ */
+	function countLabel(list: { pdf: boolean }[]) {
+		const pdfs = list.filter((p) => p.pdf).length;
+		const pics = list.length - pdfs;
+		return [pics ? `${pics} ${pics === 1 ? 'Foto' : 'Fotos'}` : null, pdfs ? `${pdfs} PDF` : null].filter(Boolean).join(', ');
 	}
 
 	function remove(i: number) {
@@ -73,7 +81,7 @@
 		<p class="muted hint" aria-live="polite">
 			{linkBusy
 				? 'Die KI liest das Rezept – das dauert meist unter einer Minute. Bitte die Seite so lange offen lassen.'
-				: 'Zutaten, Schritte und Bild werden von der Seite übernommen und zum Prüfen vorgelegt.'}
+				: 'Zutaten, Schritte und Bild werden von der Seite übernommen und zum Prüfen vorgelegt. Auch Links auf PDFs gehen.'}
 		</p>
 	</form>
 {/snippet}
@@ -92,10 +100,11 @@
 	}}
 >
 	<div class="card stack">
-		<h2>Vom Foto</h2>
+		<h2>Vom Foto oder PDF</h2>
 		<p class="muted hint">
 			Fotografiere die Rezeptseite möglichst gerade und gut ausgeleuchtet. Geht ein Rezept über mehrere Seiten,
 			füge einfach mehrere Fotos hinzu. Stehen mehrere Rezepte auf einer Seite, werden sie getrennt erkannt.
+			PDFs (auch eingescannte) gehen ebenfalls, bis 12 MB und 50 Seiten.
 		</p>
 
 		<input
@@ -103,7 +112,7 @@
 			id="photos"
 			name="photos"
 			type="file"
-			accept="image/*"
+			accept="image/*,application/pdf,.pdf"
 			multiple
 			class="visually-hidden"
 			onchange={(e) => {
@@ -128,15 +137,19 @@
 			<label for="camera" class="button" class:primary={previews.length === 0}>
 				📷 {previews.length ? 'Weiteres Foto' : 'Foto aufnehmen'}
 			</label>
-			<label for="photos" class="button">🖼 Aus Galerie wählen</label>
+			<label for="photos" class="button">🖼 Foto oder PDF wählen</label>
 		</div>
 
 		{#if previews.length}
 			<ul class="previews">
 				{#each previews as p, i (p.url)}
 					<li>
-						<img src={p.url} alt="Foto {i + 1}" />
-						<button type="button" class="small" onclick={() => remove(i)} aria-label="Foto {i + 1} entfernen">✕</button>
+						{#if p.pdf}
+							<span class="pdf" title={p.name}><b>PDF</b><small>{p.name}</small></span>
+						{:else}
+							<img src={p.url} alt="Foto {i + 1}" />
+						{/if}
+						<button type="button" class="small" onclick={() => remove(i)} aria-label="{p.pdf ? 'PDF' : 'Foto'} {i + 1} entfernen">✕</button>
 					</li>
 				{/each}
 			</ul>
@@ -156,7 +169,7 @@
 
 		{#if previews.length}
 			<button class="primary submit" type="submit" disabled={busy}>
-				{busy ? 'Wird hochgeladen …' : `Rezept erkennen (${previews.length} ${previews.length === 1 ? 'Foto' : 'Fotos'})`}
+				{busy ? 'Wird hochgeladen …' : `Rezept erkennen (${countLabel(previews)})`}
 			</button>
 		{/if}
 	</div>
@@ -166,7 +179,7 @@
 
 <form method="POST" class="manual">
 	<input type="hidden" name="manual" value="1" />
-	<button class="link underline" type="submit">Oder ohne Foto von Hand eintippen</button>
+	<button class="link underline" type="submit">Oder ohne Vorlage von Hand eintippen</button>
 </form>
 
 <style>
@@ -205,6 +218,36 @@
 		object-fit: cover;
 		border-radius: 8px;
 		width: 100%;
+	}
+	.previews .pdf {
+		aspect-ratio: 3 / 4;
+		border-radius: 8px;
+		border: 1px solid var(--border);
+		background: var(--surface);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		padding: 0.5rem;
+		text-align: center;
+		overflow: hidden;
+	}
+	.previews .pdf b {
+		padding: 0.3rem 0.5rem;
+		border-radius: 6px;
+		background: var(--accent);
+		color: var(--accent-contrast);
+	}
+	.previews .pdf small {
+		font-size: 0.75rem;
+		color: var(--muted);
+		word-break: break-all;
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
 	.previews button {
 		position: absolute;

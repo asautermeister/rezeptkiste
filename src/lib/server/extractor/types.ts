@@ -2,7 +2,7 @@ import type { ClassifyResult, ExtractionResult } from '#lib/recipe.ts';
 
 export interface ExtractorImage {
 	data: Buffer;
-	mime: 'image/jpeg' | 'image/png' | 'image/webp';
+	mime: 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
 }
 
 export interface ExtractorHints {

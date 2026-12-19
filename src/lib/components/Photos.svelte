@@ -3,8 +3,12 @@
 	interface Photo {
 		id: number;
 		page: string | null;
+		mime?: string;
 	}
-	let { photos, size = 'thumb' }: { photos: Photo[]; size?: 'thumb' | 'view' } = $props();
+	let { photos: all, size = 'thumb' }: { photos: Photo[]; size?: 'thumb' | 'view' } = $props();
+	// PDFs haben keine Vorschaubilder: Sie stehen als Link daneben und kommen nicht in die Großansicht
+	const photos = $derived(all.filter((p) => p.mime !== 'application/pdf'));
+	const pdfs = $derived(all.filter((p) => p.mime === 'application/pdf'));
 	let dialog: HTMLDialogElement;
 	let current = $state(0);
 
@@ -14,13 +18,21 @@
 	}
 </script>
 
-{#if photos.length}
+{#if all.length}
 	<ul class="photos" class:large={size === 'view'}>
 		{#each photos as p, i (p.id)}
 			<li>
 				<button type="button" onclick={() => open(i)} aria-label="Originalfoto {i + 1} vergrößern">
 					<img src="/foto/{p.id}/{size}" alt="Originalfoto {i + 1}" loading="lazy" />
 				</button>
+			</li>
+		{/each}
+		{#each pdfs as p, i (p.id)}
+			<li>
+				<a class="pdf" href="/foto/{p.id}/orig" target="_blank" rel="noopener" aria-label="PDF-Vorlage {i + 1} öffnen">
+					<span class="badge">PDF</span>
+					<span class="label">öffnen</span>
+				</a>
 			</li>
 		{/each}
 	</ul>
@@ -64,6 +76,38 @@
 		width: 96px;
 		height: 128px;
 		object-fit: cover;
+	}
+	.pdf {
+		width: 96px;
+		height: 128px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		border: 1px solid var(--border);
+		border-radius: 8px;
+		background: var(--surface);
+		color: var(--text);
+		text-decoration: none;
+	}
+	.pdf .badge {
+		font-weight: 700;
+		font-size: 1.1rem;
+		padding: 0.3rem 0.5rem;
+		border-radius: 6px;
+		background: var(--accent);
+		color: var(--accent-contrast);
+	}
+	.pdf .label {
+		font-size: 0.85rem;
+		text-decoration: underline;
+	}
+	.large .pdf {
+		width: 100%;
+		height: auto;
+		flex-direction: row;
+		padding: 0.75rem;
 	}
 	.large {
 		display: grid;

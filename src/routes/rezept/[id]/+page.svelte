@@ -471,7 +471,7 @@
 
 		{#if r.photos.length}
 			<section>
-				<h2>Originalfotos</h2>
+				<h2>{r.photos.some((p) => p.mime === 'application/pdf') ? 'Original' : 'Originalfotos'}</h2>
 				<Photos photos={r.photos} />
 			</section>
 		{/if}

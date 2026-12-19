@@ -1,9 +1,10 @@
 import { TAG_VERSION } from '#lib/tags.ts';
 import { db } from './db.ts';
 import { extractor } from './extractor/index.ts';
-import { getPhoto, photoForExtraction, savePhoto } from './photos.ts';
+import { getPhoto, isPdf, photoForExtraction, savePhoto } from './photos.ts';
 import {
 	applyClassification,
+	attachPhotos,
 	createImportRecipe,
 	createPendingRecipe,
 	extractedToInput,
@@ -12,7 +13,7 @@ import {
 	setDishPhoto,
 	setRecipeStatus
 } from './recipes.ts';
-import { ImportError, loadImage, loadRecipePage } from './webimport.ts';
+import { ImportError, loadImage, loadRecipePage, type PdfLink } from './webimport.ts';
 
 interface JobRow {
 	id: number;
@@ -75,6 +76,24 @@ export function enqueueExtraction(recipeId: number, payload: ExtractPayload) {
 	kick();
 }
 
+/**
+ * Link auf ein PDF (siehe `PdfLink`): als Vorlage speichern und wie ein hochgeladenes PDF erkennen
+ * lassen. Die Adresse bleibt als Quelle am Rezept. Fehler (zu groß, zu viele Seiten) als `ImportError`.
+ */
+export async function importPdfLink(link: PdfLink, createdBy: string): Promise<number> {
+	let photoId: number;
+	try {
+		photoId = (await savePhoto(link.file, { uploadedBy: createdBy, allowPdf: true })).id;
+	} catch (err) {
+		throw new ImportError(err instanceof Error ? err.message : 'Das PDF konnte nicht gespeichert werden.');
+	}
+	const recipeId = createImportRecipe(link.url, createdBy);
+	attachPhotos(recipeId, [photoId]);
+	console.log(`PDF von ${link.url}: Rezept ${recipeId}, Erkennung im Hintergrund`);
+	enqueueExtraction(recipeId, { photoIds: [photoId], createdBy });
+	return recipeId;
+}
+
 /** Erkennung für ein bestehendes Rezept erneut anstoßen (z. B. nach Fehler). */
 export function retryExtraction(recipeId: number, by: string) {
 	const photoIds = (
@@ -121,7 +140,7 @@ async function runExtract(job: JobRow) {
 
 	const { recipes, uncertain } = out.result;
 	if (recipes.length === 0) {
-		setRecipeStatus(recipeId, 'error', 'Auf den Fotos wurde kein Rezept erkannt.');
+		setRecipeStatus(recipeId, 'error', photos.some(isPdf) ? 'In der Vorlage wurde kein Rezept erkannt.' : 'Auf den Fotos wurde kein Rezept erkannt.');
 		return;
 	}
 	const hint = uncertain.length ? `Schwer lesbar: ${uncertain.join('; ')}` : null;

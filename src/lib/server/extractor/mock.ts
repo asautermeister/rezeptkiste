@@ -7,6 +7,10 @@ export class MockExtractor implements RecipeExtractor {
 
 	async extract(images: ExtractorImage[]): Promise<ExtractionOutput> {
 		await new Promise((r) => setTimeout(r, 1500));
+		// PDF mit „MOCK:KEIN-REZEPT“ im Inhalt: Fehlerfall testen
+		if (images.some((i) => i.mime === 'application/pdf' && i.data.includes('MOCK:KEIN-REZEPT'))) {
+			return { provider: this.name, model: 'mock', result: { script: 'print', confidence: 'low', uncertain: [], recipes: [] } };
+		}
 		return {
 			provider: this.name,
 			model: 'mock',

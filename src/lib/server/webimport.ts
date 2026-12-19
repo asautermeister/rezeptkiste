@@ -3,6 +3,7 @@ import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import zlib from 'node:zlib';
+import { looksLikePdf, MAX_PDF_BYTES } from './photos.ts';
 
 /**
  * Rezepte von Webseiten übernehmen.
@@ -398,10 +399,31 @@ export function parseRecipePage(html: string, pageUrl: URL): WebRecipe {
 	};
 }
 
-/** Seite laden und auslesen. */
+/**
+ * Der Link führt auf ein PDF statt auf eine Webseite. Kein Fehler: Der Aufrufer legt es als
+ * Vorlage an und lässt es wie ein hochgeladenes PDF erkennen.
+ */
+export class PdfLink extends Error {
+	constructor(
+		readonly file: File,
+		readonly url: string
+	) {
+		super('Der Link führt auf ein PDF-Dokument.');
+	}
+}
+
+/** Seite laden und auslesen. Bei einem PDF wird `PdfLink` geworfen. */
 export async function loadRecipePage(url: string): Promise<WebRecipe & { url: string }> {
-	const res = await safeFetch(url, { maxBytes: 6 * 1024 * 1024, accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5' });
-	if (!/html|xml/i.test(res.contentType)) throw new ImportError('Der Link führt nicht auf eine Webseite (z. B. PDF oder Bild).');
+	const res = await safeFetch(url, {
+		maxBytes: MAX_PDF_BYTES,
+		accept: 'text/html,application/xhtml+xml;q=0.9,application/pdf;q=0.8,*/*;q=0.5'
+	});
+	if (/application\/pdf/i.test(res.contentType) || looksLikePdf(res.body)) {
+		const name = decodeURIComponent(res.url.pathname.split('/').pop() || '') || 'rezept.pdf';
+		throw new PdfLink(new File([new Uint8Array(res.body)], name, { type: 'application/pdf' }), res.url.href);
+	}
+	if (!/html|xml/i.test(res.contentType)) throw new ImportError('Der Link führt nicht auf eine Webseite oder ein PDF (z. B. auf ein Bild).');
+	if (res.body.length > 6 * 1024 * 1024) throw new ImportError('Die Seite ist zu groß.');
 	const charset = /charset=([\w-]+)/i.exec(res.contentType)?.[1]?.toLowerCase();
 	let html: string;
 	try {
