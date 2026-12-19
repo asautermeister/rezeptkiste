@@ -7,6 +7,10 @@ export class MockExtractor implements RecipeExtractor {
 
 	async extract(images: ExtractorImage[]): Promise<ExtractionOutput> {
 		await new Promise((r) => setTimeout(r, 1500));
+		// PDF mit „MOCK:KEIN-REZEPT“ im Inhalt: Fehlerfall testen
+		if (images.some((i) => i.mime === 'application/pdf' && i.data.includes('MOCK:KEIN-REZEPT'))) {
+			return { provider: this.name, model: 'mock', result: { script: 'print', confidence: 'low', uncertain: [], recipes: [] } };
+		}
 		return {
 			provider: this.name,
 			model: 'mock',
@@ -52,7 +56,8 @@ export class MockExtractor implements RecipeExtractor {
 
 	/** Webseiten-Import: übernimmt den Titel aus dem Text („Titel: …“), Rest fest. */
 	async extractText(text: string, hints: ExtractorHints): Promise<ExtractionOutput> {
-		await new Promise((r) => setTimeout(r, 800));
+		// MOCK:LANGSAM: dauert länger, als das Formular wartet (Übernahme im Hintergrund testen)
+		await new Promise((r) => setTimeout(r, /MOCK:LANGSAM/.test(text) ? 25_000 : 800));
 		// zum Testen der Fehlerfälle
 		if (/MOCK:KEIN-REZEPT/.test(text)) return { provider: this.name, model: 'mock', result: { script: 'print', confidence: 'low', uncertain: [], recipes: [] } };
 		if (/MOCK:FEHLER/.test(text)) throw new Error('Testfehler der Erkennung.');

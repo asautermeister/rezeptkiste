@@ -73,7 +73,8 @@ const LIST_SELECT = `
 		WHEN r.status = 'error' THEN 'Erkennung fehlgeschlagen'
 		ELSE 'Wird erkannt …' END AS title, r.origin, r.created_by, r.updated_at, r.course,
 		COALESCE(r.dish_photo_id,
-			(SELECT photo_id FROM recipe_photos rp WHERE rp.recipe_id = r.id ORDER BY position LIMIT 1)) AS thumb_photo_id,
+			(SELECT rp.photo_id FROM recipe_photos rp JOIN photos p ON p.id = rp.photo_id
+				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id,
 		(SELECT group_concat(t.key, ', ') FROM recipe_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.recipe_id = r.id) AS tags
 	FROM recipes r
 	LEFT JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1`;
@@ -386,7 +387,8 @@ export function recipesWithIngredients(): {
 		.prepare(
 			`SELECT r.id, c.title, c.ingredients, r.course,
 				COALESCE(r.dish_photo_id,
-					(SELECT photo_id FROM recipe_photos rp WHERE rp.recipe_id = r.id ORDER BY position LIMIT 1)) AS thumb_photo_id
+					(SELECT rp.photo_id FROM recipe_photos rp JOIN photos p ON p.id = rp.photo_id
+				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id
 			 FROM recipes r JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
 			 WHERE r.status IN ('ready', 'review')`
 		)
@@ -455,7 +457,8 @@ const CARD_SELECT = `
 	SELECT r.id, c.title, r.origin,
 		NULLIF(COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0), 0) AS minutes,
 		COALESCE(r.dish_photo_id,
-			(SELECT photo_id FROM recipe_photos rp WHERE rp.recipe_id = r.id ORDER BY position LIMIT 1)) AS thumb_photo_id
+			(SELECT rp.photo_id FROM recipe_photos rp JOIN photos p ON p.id = rp.photo_id
+				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id
 	FROM recipes r JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
 	WHERE r.status IN ('review', 'ready')`;
 

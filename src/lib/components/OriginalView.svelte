@@ -10,8 +10,12 @@
 	interface Photo {
 		id: number;
 		page: string | null;
+		mime?: string;
 	}
-	let { photos }: { photos: Photo[] } = $props();
+	let { photos: all }: { photos: Photo[] } = $props();
+	// Lupe und Großansicht nur für Fotos; PDFs stehen als Link darunter
+	const photos = $derived(all.filter((p) => p.mime !== 'application/pdf'));
+	const pdfs = $derived(all.filter((p) => p.mime === 'application/pdf'));
 
 	let wide = $state(false);
 	$effect(() => {
@@ -105,6 +109,9 @@
 			Maus aufs Foto: Lupe · Mausrad: stärker/schwächer ·
 			<a href="/foto/{photo.id}/orig" target="_blank" rel="noopener">in voller Größe öffnen</a>
 		</p>
+		{#each pdfs as p, i (p.id)}
+			<p><a href="/foto/{p.id}/orig" target="_blank" rel="noopener">PDF-Vorlage {pdfs.length > 1 ? i + 1 : ''} öffnen</a></p>
+		{/each}
 	</div>
 
 	{#if lens}
@@ -129,7 +136,7 @@
 		</div>
 	{/if}
 {:else}
-	<Photos {photos} size="view" />
+	<Photos photos={all} size="view" />
 {/if}
 
 <style>

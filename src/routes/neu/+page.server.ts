@@ -1,8 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { enqueueExtraction, importNow, MAX_PASTE_CHARS } from '#lib/server/jobs.ts';
+import { enqueueExtraction, importNow, importPdfLink, MAX_PASTE_CHARS } from '#lib/server/jobs.ts';
 import { savePhoto } from '#lib/server/photos.ts';
 import { createPendingRecipe, listOrigins, saveRecipe } from '#lib/server/recipes.ts';
-import { ImportError, parseUrl } from '#lib/server/webimport.ts';
+import { ImportError, parseUrl, PdfLink } from '#lib/server/webimport.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Erste Internetadresse in einem Text (beim Teilen steckt der Link oft im Text statt im url-Feld). */
@@ -47,7 +47,13 @@ export const actions: Actions = {
 			// entsteht keins – das Formular bleibt mit Fehlermeldung und offenem Textfeld stehen.
 			let id: number;
 			try {
-				id = await importNow({ url: url?.href ?? null, text: pasted || null, createdBy: by });
+				try {
+					id = await importNow({ url: url?.href ?? null, text: pasted || null, createdBy: by });
+				} catch (err) {
+					// Link auf ein PDF: wie ein hochgeladenes PDF im Hintergrund erkennen
+					if (!(err instanceof PdfLink)) throw err;
+					id = await importPdfLink(err, by);
+				}
 			} catch (err) {
 				if (!(err instanceof ImportError)) console.error('Übernahme fehlgeschlagen:', err);
 				const msg = err instanceof ImportError ? err.message : 'Das Rezept konnte nicht übernommen werden.';
@@ -87,13 +93,13 @@ export const actions: Actions = {
 				);
 				redirect(303, `/rezept/${id}/bearbeiten`);
 			}
-			return fail(400, { error: 'Bitte mindestens ein Foto auswählen.' });
+			return fail(400, { error: 'Bitte mindestens ein Foto oder PDF auswählen.' });
 		}
-		if (files.length > 10) return fail(400, { error: 'Maximal 10 Fotos auf einmal.' });
+		if (files.length > 10) return fail(400, { error: 'Maximal 10 Dateien auf einmal.' });
 
 		const photoIds: number[] = [];
 		try {
-			for (const f of files) photoIds.push((await savePhoto(f, { uploadedBy: by, page })).id);
+			for (const f of files) photoIds.push((await savePhoto(f, { uploadedBy: by, page, allowPdf: true })).id);
 		} catch (err) {
 			return fail(400, { error: err instanceof Error ? err.message : 'Upload fehlgeschlagen.' });
 		}

@@ -5,14 +5,12 @@ import {
 	createSessionToken,
 	loginAllowed,
 	registerFailedLogin,
+	safeNext,
 	SESSION_COOKIE,
 	sessionCookieOptions
 } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-function safeNext(next: string | null) {
-	return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
-}
 
 export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.user) redirect(303, safeNext(url.searchParams.get('next')));

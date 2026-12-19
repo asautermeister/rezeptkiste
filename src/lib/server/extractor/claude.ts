@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { ClassifyResultSchema, ExtractionResultSchema, type ClassifyResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, SYSTEM_PROMPT, userPrompt, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { CLASSIFY_PROMPT, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
 import { classifyUserPrompt, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 
@@ -15,18 +15,19 @@ export class ClaudeExtractor implements RecipeExtractor {
 	) {}
 
 	async extract(images: ExtractorImage[], hints: ExtractorHints): Promise<ExtractionOutput> {
-		return this.ask(SYSTEM_PROMPT, [
-			...images
-				.map((img, i) => [
-					{ type: 'text' as const, text: `Bild ${i + 1} von ${images.length}:` },
-					{
-						type: 'image' as const,
-						source: { type: 'base64' as const, media_type: img.mime, data: img.data.toString('base64') }
-					}
-				])
-				.flat(),
-			{ type: 'text' as const, text: userPrompt(hints) }
-		]);
+		const blocks: Anthropic.Beta.Messages.BetaContentBlockParam[] = [];
+		images.forEach((img, i) => {
+			blocks.push({ type: 'text', text: `${vorlageLabel(img)} ${i + 1} von ${images.length}:` });
+			const data = img.data.toString('base64');
+			// PDFs als Dokument: Claude liest Text und Seitenbilder
+			blocks.push(
+				img.mime === 'application/pdf'
+					? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data } }
+					: { type: 'image', source: { type: 'base64', media_type: img.mime, data } }
+			);
+		});
+		blocks.push({ type: 'text', text: userPrompt(hints, images) });
+		return this.ask(SYSTEM_PROMPT, blocks);
 	}
 
 	async extractText(text: string, hints: ExtractorHints): Promise<ExtractionOutput> {
