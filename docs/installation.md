@@ -185,7 +185,7 @@ lassen sich die Beispiele wieder entfernen; was ihr inzwischen bearbeitet oder m
 docker compose pull && docker compose up -d
 ```
 
-Das gilt für A und B, für C steht es [oben](#c-portainer-komodo-synology-unraid) je System. Feste Version statt `latest`, z. B. `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.6.1`
+Das gilt für A und B, für C steht es [oben](#c-portainer-komodo-synology-unraid) je System. Feste Version statt `latest`, z. B. `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.6.2`
 in `.env`.
 Datenbank-Änderungen spielt die App beim Start selbst ein.
 
