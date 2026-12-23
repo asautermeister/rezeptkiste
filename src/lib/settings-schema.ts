@@ -84,6 +84,13 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				help: 'Die App sichert jede Nacht selbst. Nicht nötig, wenn der Container „backup“ aus der Compose-Datei läuft.',
 				type: 'bool',
 				defaultOn: false
+			},
+			{
+				key: 'FEATURE_API',
+				label: 'Schnittstelle für andere Programme',
+				help: 'Andere Programme, z. B. Home Assistant, dürfen mit einem Zugriffstoken lesen. Tokens gelten für den ganzen Haushalt und stehen unter „Schnittstelle“.',
+				type: 'bool',
+				defaultOn: false
 			}
 		]
 	},

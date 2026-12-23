@@ -10,6 +10,7 @@ const EXACT: Record<string, string> = {
 	'Kein Speicherplatz mehr für das Backup.': 'No disk space left for the backup.',
 	'Das Passwort ist zu lang.': 'The password is too long.',
 	'Die beiden Passwörter stimmen nicht überein.': 'The two passwords don’t match.',
+	'Bitte gib dem Token einen Namen.': 'Please give the token a name.',
 	'Bitte gib deinen Namen ein.': 'Please enter your name.',
 	'Der Name ist zu lang (max. 40 Zeichen).': 'The name is too long (max. 40 characters).',
 	'Der Name darf nicht leer sein.': 'The name must not be empty.',
@@ -106,6 +107,8 @@ const EXACT: Record<string, string> = {
 
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
 	[/^(\d)\. (Google Gemini|Anthropic Claude|OpenAI|Eigenes Modell|Demo): (.+)$/, (n, l, x) => `${n}. ${msg('en', l)}: ${msg('en', x)}`],
+	[/^Der Name ist zu lang \(max\. (\d+) Zeichen\)\.$/, (n) => `The name is too long (max. ${n} characters).`],
+	[/^Mehr als (\d+) Tokens gehen nicht – bitte erst eins widerrufen\.$/, (n) => `No more than ${n} tokens – please revoke one first.`],
 	[/^Höchstens (\d+) KI-Anbieter\.$/, (n) => `At most ${n} AI providers.`],
 	[/^Das Passwort braucht mindestens (\d+) Zeichen\.$/, (n) => `The password needs at least ${n} characters.`],
 	[/^„(.+)“ ist schon vergeben\. Bitte einen anderen Namen wählen\.$/, (n) => `“${n}” is already taken. Please choose another name.`],

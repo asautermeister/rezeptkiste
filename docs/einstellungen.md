@@ -12,7 +12,7 @@ allein verrät sie nicht. Nur in der Umgebung bleiben `ORIGIN`, `SESSION_SECRET`
 Proxy-Einstellungen, `GEMINI_ENDPOINT` und `WEBIMPORT_ALLOW_PRIVATE`.
 
 Unter *Funktionen* schaltest du ein, was ihr nutzen wollt (Backen, Restekiste, Würfeln, öffentliche Seite,
-PocketID, Mealie, Wochenplan, Einkaufsliste, JSON-Datei, nächtliches Backup). Die letzten vier sind anfangs aus; die Einkaufsliste
+PocketID, Mealie, Wochenplan, Einkaufsliste, JSON-Datei, nächtliches Backup, Schnittstelle). Die letzten fünf sind anfangs aus; die Einkaufsliste
 entsteht aus dem Wochenplan und braucht ihn. Ausgeschaltetes verschwindet aus Menüs und Knöpfen, die Einstellungen dazu werden
 ausgeblendet; gespeicherte Daten bleiben. Per Umgebung z. B. `FEATURE_BACKEN=0` (siehe `.env.example`).
 

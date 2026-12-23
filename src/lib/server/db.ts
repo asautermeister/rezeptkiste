@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { canonicalTags } from '#lib/tags.ts';
 import { config } from './config.ts';
@@ -266,7 +267,21 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 		done INTEGER NOT NULL DEFAULT 0
 	);
 	CREATE INDEX shopping_items_list ON shopping_items(list_id, position);
-	`
+	`,
+	// 15: Schnittstelle /api/v1 – Zugriffstokens (nur als Hash) und feste Kennung dieser Installation
+	(db) => {
+		db.exec(`
+			CREATE TABLE api_tokens (
+				id INTEGER PRIMARY KEY,
+				name TEXT NOT NULL,
+				hash TEXT NOT NULL UNIQUE,
+				created_by_id INTEGER REFERENCES persons(id),
+				created_at TEXT NOT NULL DEFAULT (datetime('now')),
+				last_used_at TEXT
+			);
+		`);
+		db.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('installation_id', ?)`).run(crypto.randomUUID());
+	}
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */
