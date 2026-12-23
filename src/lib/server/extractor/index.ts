@@ -58,40 +58,44 @@ function build(p: AiProvider): RecipeExtractor {
 }
 
 let built = '';
-let main: RecipeExtractor | undefined;
 let chain: RecipeExtractor | undefined;
+let batch: RecipeExtractor | undefined;
 
 /** Nach einer Änderung in der Verwaltung neu aufbauen */
 function current() {
 	const list = aiProviders();
 	const sig = JSON.stringify(list);
-	if (!main || !chain || sig !== built) {
-		main = chain = undefined;
+	if (!chain || !batch || sig !== built) {
+		chain = batch = undefined;
 		if (!list.length) throw new Error('Keine KI eingerichtet – in der Verwaltung unter „Rezept-Erkennung“ hinzufügen.');
 		const first = build(list[0]);
 		const rest = list.slice(1).flatMap((p) => {
 			try {
-				return [build(p)];
+				return [{ ai: build(p), batch: !!p.batch }];
 			} catch (err) {
 				// z. B. Key nach einem neuen SESSION_SECRET nicht mehr lesbar: die übrigen bleiben nutzbar
 				console.warn(`Ausweich-KI ${LABEL[p.type]} übersprungen: ${err instanceof Error ? err.message : err}`);
 				return [];
 			}
 		});
-		main = first;
-		chain = rest.length ? new ChainExtractor([first, ...rest]) : first;
+		const withRest = (l: typeof rest) => (l.length ? new ChainExtractor([first, ...l.map((x) => x.ai)]) : first);
+		chain = withRest(rest);
+		batch = withRest(rest.filter((x) => x.batch));
 		built = sig;
 	}
-	return { main, chain };
+	return { chain, batch };
 }
 
 /**
  * Erkennung nach den aktuellen Einstellungen: der erste Anbieter, bei Ausfall die weiteren. Für einzelne
- * Rezepte – Läufe über viele nehmen mainExtractor(), sonst blockiert ein langsames Modell stundenlang alles andere.
+ * Rezepte – Läufe über viele nehmen batchExtractor().
  */
 export const extractor = (): RecipeExtractor => current().chain;
 
-/** Nur der erste Anbieter */
-export const mainExtractor = (): RecipeExtractor => current().main;
+/**
+ * Für Läufe über viele Rezepte: der erste Anbieter und nur die weiteren, die dafür freigegeben sind,
+ * sonst blockiert ein langsames Modell stundenlang alles andere.
+ */
+export const batchExtractor = (): RecipeExtractor => current().batch;
 
 export type { RecipeExtractor } from './types.ts';

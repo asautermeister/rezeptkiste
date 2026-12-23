@@ -12,6 +12,9 @@ import {
 
 const text = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** Auch die Nächsten sind gescheitert; cause = Fehler der letzten versuchten KI (der Text nennt alle). */
+export class ChainError extends Error {}
+
 /**
  * Mehrere KIs der Reihe nach: Ist eine gerade nicht nutzbar (Kontingent, Überlastung, nicht
  * erreichbar – UnavailableError), übernimmt die nächste. Andere Fehler (falscher Schlüssel, falsches
@@ -51,7 +54,7 @@ export class ChainExtractor implements RecipeExtractor {
 				const more = i < this.list.length - 1;
 				if (!i && !(err instanceof UnavailableError)) throw err;
 				failed.push(i ? `${i + 1}. KI: ${text(err)}` : text(err));
-				if (!more || !(err instanceof UnavailableError)) throw new Error(failed.join(' '), { cause: err });
+				if (!more || !(err instanceof UnavailableError)) throw i ? new ChainError(failed.join(' '), { cause: err }) : err;
 				console.warn(`${text(err)} Die nächste KI übernimmt.`);
 			}
 		}

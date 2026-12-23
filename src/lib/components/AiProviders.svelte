@@ -37,7 +37,7 @@
 		let n = 1;
 		while (items.some((p) => p.id === `neu${n}`)) n++;
 		const id = `neu${n}`;
-		items.push({ id, type, url: '', model: '', effort: 'high', fallbackModels: '', timeoutMin: '', key: spare[type] ?? null, newKey: '', saved: null });
+		items.push({ id, type, url: '', model: '', effort: 'high', fallbackModels: '', timeoutMin: '', batch: false, key: spare[type] ?? null, newKey: '', saved: null });
 		void changed(`#ai-${id}-type`);
 	}
 
@@ -169,6 +169,20 @@
 						/>
 						<small class="muted">{t('ai.timeoutHelp')}</small>
 					</div>
+				{/if}
+				{#if p.type !== 'mock'}
+					{#if i}
+						<div class="field">
+							<label class="check">
+								<input type="checkbox" name="ai_{p.id}_batch" value="1" bind:checked={p.batch} />
+								<span>{t('ai.batch')}</span>
+							</label>
+							<small class="muted">{t('ai.batchHelp')}</small>
+						</div>
+					{:else if p.batch}
+						<!-- Nr. 1 übernimmt solche Läufe immer; die Wahl gilt wieder, wenn sie nach unten rückt -->
+						<input type="hidden" name="ai_{p.id}_batch" value="1" />
+					{/if}
 				{/if}
 				{#if p.type === 'gemini' || p.type === 'claude'}
 					<details>
@@ -338,6 +352,18 @@
 		align-items: center;
 		gap: 0.3rem;
 		font-weight: 400;
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		font-weight: 600;
+	}
+	.check input {
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
 	}
 	.ext {
 		justify-self: start;

@@ -29,6 +29,8 @@ export interface AiProviderView {
 	effort: string;
 	fallbackModels: string;
 	timeoutMin: string;
+	/** Ab Nr. 2: auch für Läufe über viele Rezepte */
+	batch: boolean;
 	/** Woher der Key kommt: hier gespeichert, Name der Umgebungsvariable oder keiner */
 	key: { from: 'gespeichert' } | { from: 'umgebung'; name: string } | null;
 }

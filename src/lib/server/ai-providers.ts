@@ -23,7 +23,8 @@ const SINGLE_KEYS = [
 	'FALLBACK_BASE_URL',
 	'FALLBACK_MODEL',
 	'FALLBACK_API_KEY',
-	'FALLBACK_TIMEOUT_MIN'
+	'FALLBACK_TIMEOUT_MIN',
+	'FALLBACK_BATCH'
 ] as const;
 
 interface Entry {
@@ -34,6 +35,8 @@ interface Entry {
 	effort?: Effort;
 	fallbackModels?: string;
 	timeoutMin?: number;
+	/** Ab Nr. 2: auch für Läufe über viele Rezepte (alle übersetzen, neu einordnen) */
+	batch?: boolean;
 	/** eigener Key, verschlüsselt */
 	key?: string;
 	/** sonst: Key aus dieser Einzel-Einstellung (meist Umgebungsvariable) */
@@ -77,7 +80,15 @@ function fromSingleSettings(): Entry[] {
 	const url = setting('FALLBACK_BASE_URL');
 	const backup = setting('FALLBACK_MODEL');
 	if (url && backup) {
-		list.push({ id: 'ausweich', type: 'eigen', url, model: backup, timeoutMin: minutes(setting('FALLBACK_TIMEOUT_MIN')), keyFrom: 'FALLBACK_API_KEY' });
+		list.push({
+			id: 'ausweich',
+			type: 'eigen',
+			url,
+			model: backup,
+			timeoutMin: minutes(setting('FALLBACK_TIMEOUT_MIN')),
+			batch: ['1', 'true'].includes(setting('FALLBACK_BATCH') ?? '') || undefined,
+			keyFrom: 'FALLBACK_API_KEY'
+		});
 	}
 	return list;
 }
@@ -117,6 +128,7 @@ function view(e: Entry): AiProviderView {
 		effort: e.effort ?? 'high',
 		fallbackModels: e.fallbackModels ?? '',
 		timeoutMin: e.timeoutMin ? String(e.timeoutMin) : '',
+		batch: !!e.batch,
 		key: e.key ? (keyOf(e) ? { from: 'gespeichert' } : null) : e.keyFrom ? sourceView(e.keyFrom) : null
 	};
 }
@@ -212,6 +224,7 @@ export function saveAiProviders(form: FormData): { error: string } | { changed: 
 		}
 		if ((type === 'openai' || type === 'eigen') && !e.model) return bad('bitte ein Modell angeben.');
 
+		if (type !== 'mock' && form.get(`ai_${id}_batch`)) e.batch = true;
 		if (type !== 'mock') {
 			if (get('key')) e.key = sealSecret(get('key'));
 			else if (type === 'eigen' && form.get(`ai_${id}_clear`)) {

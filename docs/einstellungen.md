@@ -46,10 +46,13 @@ Unter *Verwaltung → Rezept-Erkennung* fügst du mit „+ KI-Anbieter hinzufüg
 wählst die Art (Google Gemini, Anthropic Claude, OpenAI, eigenes Modell) und bringst sie mit ↑/↓ in die gewünschte
 Reihenfolge. Nr. 1 erkennt. Hat sie ihr Kontingent aufgebraucht, ist überlastet oder nicht erreichbar, übernimmt die
 nächste – bei Gemini erst nach den Ausweichmodellen. Bei falschem Schlüssel oder Modell übernimmt niemand, damit der
-Fehler auffällt. Neu einordnen und „alle übersetzen“ laufen nur über Nr. 1. Dieselbe Art darf mehrfach vorkommen.
+Fehler auffällt. Dieselbe Art darf mehrfach vorkommen.
+
+Neu einordnen und „Rezepte übersetzen“ laufen nur über Nr. 1, weil ein langsames Modell sonst stundenlang alles
+andere aufhielte. Ist ein weiterer Anbieter schnell genug, gibst du ihn mit „Auch für Läufe über viele Rezepte“ dafür frei.
 
 Alternativ über Umgebungsvariablen: ein Anbieter mit `EXTRACTOR` und dahinter eine Ausweich-KI mit
-`FALLBACK_BASE_URL` und `FALLBACK_MODEL`. Beide erscheinen in der Verwaltung als Nr. 1 und Nr. 2. Sobald dort etwas
+`FALLBACK_BASE_URL` und `FALLBACK_MODEL` (`FALLBACK_BATCH=1` gibt sie für Läufe über viele Rezepte frei). Beide erscheinen in der Verwaltung als Nr. 1 und Nr. 2. Sobald dort etwas
 gespeichert wird, gilt die Liste aus der Verwaltung; Keys aus der Umgebung nutzt sie weiter.
 
 | `EXTRACTOR` | Standardmodell | Key | Kosten |

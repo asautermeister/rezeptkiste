@@ -1,7 +1,9 @@
 import { normalizeLang } from '#lib/languages.ts';
 import { TAG_VERSION } from '#lib/tags.ts';
 import { db } from './db.ts';
-import { extractor, mainExtractor } from './extractor/index.ts';
+import { ChainError } from './extractor/chain.ts';
+import { batchExtractor, extractor } from './extractor/index.ts';
+import { UnavailableError } from './extractor/types.ts';
 import { getPhoto, isPdf, photoForExtraction, savePhoto } from './photos.ts';
 import {
 	applyClassification,
@@ -416,7 +418,7 @@ async function runClassify() {
 		const batch = recipesToClassify(200).filter((r) => !tried.has(r.id)).slice(0, 25);
 		if (!batch.length) return;
 		batch.forEach((r) => tried.add(r.id));
-		const { results } = await mainExtractor().classify(batch);
+		const { results } = await batchExtractor().classify(batch);
 		const ids = new Set(batch.map((b) => b.id));
 		for (const r of results) if (ids.has(r.id)) applyClassification(r.id, r.course, r.tags);
 		console.log(`Einordnung: ${results.length} von ${batch.length} Rezepten`);
@@ -490,8 +492,13 @@ async function translateRecipe(id: number, ai = extractor) {
 }
 
 /** KI gerade nicht nutzbar (Kontingent, Überlastung, Schlüssel, Adresse, Modell) – dann bringt das nächste Rezept auch nichts. */
-const fatal = (msg: string) =>
-	/kontingent|ratenlimit|überlastet|503|429|api-key|api-schlüssel|schlüssel ungültig|nicht erreichbar|modell oder adresse nicht gefunden|keine ki eingerichtet|bitte (ein|adresse und) modell/i.test(msg);
+function fatal(err: unknown): boolean {
+	// Bei mehreren KIs zählt der Fehler der letzten: Der Text nennt auch die davor, und das träfe hier immer zu
+	if (err instanceof ChainError) return err.cause instanceof UnavailableError || fatal(err.cause);
+	return /kontingent|ratenlimit|überlastet|503|429|api-key|api-schlüssel|schlüssel ungültig|nicht erreichbar|modell oder adresse nicht gefunden|keine ki eingerichtet|bitte (ein|adresse und) modell/i.test(
+		errorText(err)
+	);
+}
 
 async function runTranslate(job: JobRow) {
 	const payload = JSON.parse(job.payload) as { all?: boolean };
@@ -506,12 +513,12 @@ async function runTranslate(job: JobRow) {
 	let lastError: string | null = null;
 	for (const id of ids) {
 		try {
-			await translateRecipe(id, mainExtractor);
+			await translateRecipe(id, batchExtractor);
 			done++;
 		} catch (err) {
 			lastError = `Rezept ${id}: ${errorText(err)}`;
 			console.warn(`Übersetzung ${lastError}`);
-			if (fatal(lastError)) throw err;
+			if (fatal(err)) throw err;
 			// Ein einzelnes Rezept, das sich nicht übersetzen lässt, hält die anderen nicht auf
 			failed++;
 		}
