@@ -42,7 +42,15 @@ Variante gilt, steht unter *Verwaltung → System*.
 
 ## Rezept-Erkennung und Datenschutz
 
-Austauschbar über `EXTRACTOR` (`src/lib/server/extractor/`):
+Unter *Verwaltung → Rezept-Erkennung* fügst du mit „+ KI-Anbieter hinzufügen“ einen oder mehrere Anbieter hinzu,
+wählst die Art (Google Gemini, Anthropic Claude, OpenAI, eigenes Modell) und bringst sie mit ↑/↓ in die gewünschte
+Reihenfolge. Nr. 1 erkennt. Hat sie ihr Kontingent aufgebraucht, ist überlastet oder nicht erreichbar, übernimmt die
+nächste – bei Gemini erst nach den Ausweichmodellen. Bei falschem Schlüssel oder Modell übernimmt niemand, damit der
+Fehler auffällt. Neu einordnen und „alle übersetzen“ laufen nur über Nr. 1. Dieselbe Art darf mehrfach vorkommen.
+
+Alternativ über Umgebungsvariablen: ein Anbieter mit `EXTRACTOR` und dahinter eine Ausweich-KI mit
+`FALLBACK_BASE_URL` und `FALLBACK_MODEL`. Beide erscheinen in der Verwaltung als Nr. 1 und Nr. 2. Sobald dort etwas
+gespeichert wird, gilt die Liste aus der Verwaltung; Keys aus der Umgebung nutzt sie weiter.
 
 | `EXTRACTOR` | Standardmodell | Key | Kosten |
 |---|---|---|---|
@@ -57,19 +65,13 @@ lokales Modell, z. B. Ollama (`OPENAI_BASE_URL=http://<rechner>:11434/v1`, ohne 
 Bilder verstehen und strukturierte Ausgabe (JSON Schema) unterstützen. Microsoft Copilot selbst hat keine
 solche Schnittstelle; die Modelle dahinter gibt es über Azure OpenAI.
 
-**Ausweich-KI:** Mit `FALLBACK_BASE_URL` und `FALLBACK_MODEL` (auch unter *Verwaltung → Rezept-Erkennung*)
-übernimmt eine zweite, OpenAI-kompatible KI, z. B. Ollama im eigenen Netz, wenn der gewählte Anbieter sein
-Kontingent aufgebraucht hat, überlastet oder nicht erreichbar ist – bei Gemini erst nach den Ausweichmodellen.
-Bei falschem Schlüssel oder Modell springt sie nicht ein, damit der Fehler auffällt. Neu einordnen und „alle
-übersetzen“ laufen nur über den Hauptanbieter.
-
 **Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos, PDFs bzw. der Text an den gewählten
-KI-Anbieter, beim Neu-Einordnen und Übersetzen nur Rezepttexte. Ist eine Ausweich-KI eingerichtet, gehen bei einem
-Ausfall des Anbieters dieselben Daten an sie – läuft sie im eigenen Netz (z. B. Ollama), verlässt dabei nichts das
+KI-Anbieter, beim Neu-Einordnen und Übersetzen nur Rezepttexte. Sind mehrere KI-Anbieter eingerichtet, gehen bei einem
+Ausfall dieselben Daten an den nächsten – läuft er im eigenen Netz (z. B. Ollama), verlässt dabei nichts das
 Haus. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
 eigenen Server; die App lädt keine Schriften, Skripte oder Tracker von außen. Bei der kostenlosen
 Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen; wer das nicht will, nimmt die bezahlte
-Stufe, `EXTRACTOR=claude` oder ein lokales Modell über `EXTRACTOR=openai`.
+Stufe, einen anderen Anbieter oder ein lokales Modell.
 
 Ist das Tageskontingent aufgebraucht (z. B. beim Digitalisieren eines ganzen Kochbuchs), meldet die App
 das; Rezepte mit Fehler lassen sich später per „Erneut erkennen“ nachholen.

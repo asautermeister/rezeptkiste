@@ -10,6 +10,7 @@ import { publicEnabled } from '#lib/server/public.ts';
 import { recipesToTranslate } from '#lib/server/recipes.ts';
 import { settingSections } from '#lib/i18n/settings.ts';
 import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
+import { aiProvidersView, resetAiProviders, saveAiProviders } from '#lib/server/ai-providers.ts';
 import { exampleStatus } from '#lib/server/examples.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -62,6 +63,8 @@ export const load: PageServerLoad = ({ locals, url, params }) => {
 			])
 		),
 		section,
+		/** KI-Anbieter der Reihe nach, ohne Keys */
+		ai: section === 'erkennung' ? aiProvidersView() : null,
 		/** Ersteinrichtung: Schritt mit Nachbarn; index = total heißt fertig */
 		setup,
 		/** Mealie: Import gleich unter den Einstellungen */
@@ -105,6 +108,13 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const section = SETTING_SECTIONS.find((s) => s.id === form.get('section'));
 		if (!section) return fail(400, { section: null, error: 'Unbekannter Bereich.' });
+		if (section.id === 'erkennung') {
+			const r = saveAiProviders(form);
+			if ('error' in r) return fail(400, { section: section.id, error: r.error });
+			const next = form.get('weiter');
+			if (next) redirect(303, safeNext(String(next)));
+			return { section: section.id, saved: r.changed ? 1 : 0 };
+		}
 		const shownLabels = new Map(settingSections(locals.uiLang).flatMap((s) => s.fields).map((x) => [x.key, x.label]));
 		const labelOf = (f: SettingField) => shownLabels.get(f.key) ?? f.label;
 		const shown = new Set(form.getAll('__field').map(String));
@@ -161,14 +171,6 @@ export const actions: Actions = {
 				return fail(400, { section: section.id, error: 'Gib dir zuerst unter „Mein Profil“ ein Passwort – sonst kommst du ohne PocketID nicht mehr hinein.' });
 			}
 		}
-		// OpenAI-kompatibel braucht immer ein Modell (bzw. bei Azure den Deployment-Namen)
-		if (section.id === 'erkennung' && after('EXTRACTOR') === 'openai' && !after('EXTRACTOR_MODEL')) {
-			return fail(400, { section: section.id, error: 'Für „OpenAI-kompatibel“ bitte ein Modell angeben.' });
-		}
-		// Bei „Demo“ ist die Ausweich-KI ausgeblendet und ohne Wirkung
-		if (section.id === 'erkennung' && after('EXTRACTOR') !== 'mock' && !!after('FALLBACK_BASE_URL') !== !!after('FALLBACK_MODEL')) {
-			return fail(400, { section: section.id, error: 'Für die Ausweich-KI bitte Adresse und Modell angeben (oder beides leer lassen).' });
-		}
 		if (changes.get('OIDC_ISSUER')) {
 			try {
 				await fetchDiscovery(changes.get('OIDC_ISSUER')!.replace(/\/+$/, ''));
@@ -201,6 +203,10 @@ export const actions: Actions = {
 		if (locals.user?.role !== 'admin') error(403);
 		const form = await request.formData();
 		const key = String(form.get('reset') ?? '');
+		if (key === 'AI_PROVIDERS') {
+			resetAiProviders();
+			return { section: 'erkennung', resetAi: true };
+		}
 		const f = SETTING_FIELDS.find((x) => x.key === key);
 		if (!f) return fail(400, { section: null, error: 'Unbekannte Einstellung.' });
 		const section = SETTING_SECTIONS.find((s) => s.fields.includes(f))!.id;

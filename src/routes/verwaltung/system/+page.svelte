@@ -46,9 +46,13 @@
 		<dd>{#if mounted}{dateTime(data.about.startedAt)} <span class="muted">({since(data.about.startedAt)})</span>{/if}</dd>
 		<dt>{t('admin.extractor')}</dt>
 		<dd>
-			{msg(uiLang(), data.about.extractor.label)}{#if data.about.extractor.model}{' '}· {data.about.extractor.model}{/if}
-			{#if data.about.extractor.detail}<br /><span class="muted">{msg(uiLang(), data.about.extractor.detail)}</span>{/if}
-			{#if data.about.extractor.backup}<br /><span class="muted">{t('admin.backupAi', data.about.extractor.backup)}</span>{/if}
+			{#each data.about.extractor as x, i (i)}
+				{#if i}<br />{/if}
+				{#if data.about.extractor.length > 1}{i + 1}.{' '}{/if}{msg(uiLang(), x.label)}{#if x.model}{' '}· {x.model}{/if}
+				{#if x.detail}<br /><span class="muted">{msg(uiLang(), x.detail)}</span>{/if}
+			{:else}
+				<span class="muted">{t('admin.noAi')}</span>
+			{/each}
 		</dd>
 		<dt>{t('admin.background')}</dt>
 		<dd>

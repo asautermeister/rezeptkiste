@@ -63,6 +63,10 @@ function decrypt(name: string, value: string): string | undefined {
 	}
 }
 
+/** Einzelnes Geheimnis innerhalb einer Einstellung (KI-Liste) verschlüsseln bzw. lesen; name nur für die Warnung */
+export const sealSecret = (plain: string) => encrypt(plain);
+export const openSecret = (name: string, value: string) => (value.startsWith(ENC) ? decrypt(name, value) : undefined);
+
 /** Ist der Wert in der Verwaltung gespeichert (und nicht im Notfallmodus abgeschaltet)? */
 export function isStored(name: string) {
 	return !safeMode() && stored().has(name);

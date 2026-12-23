@@ -37,7 +37,7 @@
 			'/verwaltung/einstellungen/anmeldung': t('admin.sharedState', s.shared) + (s.pocketid ? ' · PocketID' : ''),
 			'/verwaltung/einstellungen/funktionen': t('admin.stFeatures', s.featuresOn, s.featuresTotal),
 			'/verwaltung/einstellungen/erkennung':
-				msg(uiLang(), s.ai.label) + (s.ai.backup ? ` · ${t('admin.backupAi', s.ai.backup)}` : ''),
+				s.ai.map((x) => msg(uiLang(), x)).join(' → ') || t('admin.noAi'),
 			'/verwaltung/einstellungen/sprachen': s.languages.join(', '),
 			'/verwaltung/einstellungen/oeffentlich': t('admin.stOn'),
 			'/verwaltung/einstellungen/mealie': s.mealie ?? t('admin.stNotSetUp'),

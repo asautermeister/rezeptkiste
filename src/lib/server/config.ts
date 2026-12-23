@@ -38,50 +38,6 @@ export const config = {
 		const n = Number(s('SESSION_DAYS'));
 		return Number.isFinite(n) && n >= 1 ? Math.min(n, 3650) : 180;
 	},
-	get extractor() {
-		return s('EXTRACTOR') ?? 'gemini';
-	},
-	/** leer = Standardmodell des jeweiligen Anbieters */
-	get extractorModel() {
-		return s('EXTRACTOR_MODEL');
-	},
-	get geminiApiKey() {
-		return s('GEMINI_API_KEY') ?? null;
-	},
-	get anthropicApiKey() {
-		return s('ANTHROPIC_API_KEY') ?? null;
-	},
-	get geminiFallback() {
-		return (s('GEMINI_FALLBACK_MODEL') ?? 'gemini-3.5-flash,gemini-3.5-flash-lite')
-			.split(',')
-			.map((x) => x.trim())
-			.filter((x) => x && x !== '-');
-	},
-	get extractorEffort() {
-		const e = s('EXTRACTOR_EFFORT');
-		return (['low', 'medium', 'high', 'xhigh', 'max'].includes(e ?? '') ? e : 'high') as 'low' | 'medium' | 'high' | 'xhigh' | 'max';
-	},
-	/** OpenAI-kompatible API: OpenAI, Azure OpenAI (…/openai/v1) oder lokal, z. B. Ollama (http://host:11434/v1) */
-	get openaiBaseUrl() {
-		return s('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1';
-	},
-	/** bei lokalen Modellen meist nicht nötig */
-	get openaiApiKey() {
-		return s('OPENAI_API_KEY');
-	},
-	/** Ausweich-KI (OpenAI-kompatibel, z. B. lokales Ollama), wenn der gewählte Anbieter ausfällt; null = keine */
-	get fallbackAi() {
-		const url = s('FALLBACK_BASE_URL');
-		const model = s('FALLBACK_MODEL');
-		if (!url || !model) return null;
-		const min = Number(s('FALLBACK_TIMEOUT_MIN'));
-		return {
-			url,
-			model,
-			apiKey: s('FALLBACK_API_KEY'),
-			timeoutMs: (Number.isFinite(min) && min >= 1 ? Math.min(min, 120) : 15) * 60_000
-		};
-	},
 	/** Rezepte aus einer Mealie-Instanz übernehmen (Verwaltung); null = aus */
 	get mealie() {
 		if (!featureEnabled('mealie')) return null;
