@@ -24,6 +24,11 @@ des Backvorgangs einen Hinweis; mit „Weiter“ startet die nächste Phase. Meh
 gleichzeitig laufen. Fotos (z. B. vom Glas mit dem Vorteig) und eine Notiz hängen am Backvorgang. Am Ende
 kommt er ins **Backprotokoll** oder wird gelöscht. Jede Person sieht nur ihre eigenen Backvorgänge.
 
+Soll das Brot zu einer bestimmten Zeit fertig sein, wählst du vor dem Start **Fertig um …** mit Tag und Uhrzeit.
+Die App rechnet zurück, wann du anfangen musst und wann jede Phase beginnt, oder sagt, wie viel Zeit fehlt.
+Schritte ohne Zeitangabe (Kneten, Formen, Vorheizen) deckt ein Puffer vor jeder Phase ab, anfangs 10 Minuten.
+Der Plan wird nur angezeigt, nicht gespeichert.
+
 Eine Benachrichtigung aufs Handy gibt es nicht – die Rezeptkiste ist eine Webseite. Den Hinweis sieht man,
 sobald man sie öffnet.
 

@@ -3,7 +3,7 @@
 	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
 	import { onMount } from 'svelte';
-	import { clockLabel, parseHM, toHM } from '#lib/bake.ts';
+	import { clockLabel, DEFAULT_BUFFER_MIN, fromInputs, parseHM, planBackwards, remainingLabel, toHM, toInputs } from '#lib/bake.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -20,6 +20,36 @@
 	let total = $derived(rows.reduce((sum, r) => sum + (r.on ? (parseHM(r.value) ?? 0) : 0), 0));
 	let invalid = $derived(rows.some((r) => r.on && parseHM(r.value) === null));
 	let busy = $state(false);
+
+	// „Fertig um“: vom gewünschten Ende zurückrechnen. Bleibt im Browser, abgeschickt werden nur die Phasen
+	let mode = $state<'jetzt' | 'ziel'>('jetzt');
+	let date = $state('');
+	let time = $state('');
+	let buffer = $state<number | null>(DEFAULT_BUFFER_MIN);
+	let bufferOk = $derived(buffer === null || (Number.isInteger(buffer) && buffer >= 0 && buffer <= 240));
+	let active = $derived(rows.filter((r) => r.on));
+	let plan = $derived.by(() => {
+		const end = fromInputs(date, time);
+		if (mode !== 'ziel' || end === null || invalid || !bufferOk || !active.length) return null;
+		const p = planBackwards(
+			end,
+			active.map((r) => parseHM(r.value) ?? 0),
+			(buffer ?? 0) * 60
+		);
+		return { ...p, end, begin: new Map(active.map((r, i) => [r.step, p.begins[i]])) };
+	});
+	// Unter einer Minute zu spät zählt nicht: Die Uhr läuft weiter, während man liest
+	let late = $derived(plan && now - plan.start >= 60_000 ? now - plan.start : 0);
+
+	/** Vorschlag beim ersten Umschalten: das nächste 12 Uhr, das noch zu schaffen ist */
+	function suggest() {
+		if (date) return;
+		const need = (total + active.length * (buffer ?? 0) * 60) * 1000;
+		const noon = new Date();
+		noon.setHours(12, 0, 0, 0);
+		while (noon.getTime() - need < Date.now()) noon.setDate(noon.getDate() + 1);
+		({ date, time } = toInputs(noon.getTime()));
+	}
 </script>
 
 <svelte:head><title>{t('bake.start')} · {data.recipe.title}</title></svelte:head>
@@ -42,13 +72,36 @@
 			};
 		}}
 	>
+		{#if now}
+			<fieldset class="card when">
+				<legend class="visually-hidden">{t('bake.when')}</legend>
+				<label class="check"><input type="radio" name="wann" value="jetzt" bind:group={mode} /> <span>{t('bake.modeNow')}</span></label>
+				<label class="check"><input type="radio" name="wann" value="ziel" bind:group={mode} onchange={suggest} /> <span>{t('bake.modeEnd')}</span></label>
+				{#if mode === 'ziel'}
+					<div class="target">
+						<label>{t('bake.endDate')}<input type="date" bind:value={date} /></label>
+						<label>{t('bake.endTime')}<input type="time" bind:value={time} /></label>
+						<label class="buffer">
+							{t('bake.buffer')}
+							<input type="number" inputmode="numeric" min="0" max="240" step="1" bind:value={buffer} aria-describedby="puffer-hilfe" />
+						</label>
+						<small class="muted" id="puffer-hilfe">{t('bake.bufferHelp')}</small>
+					</div>
+				{/if}
+			</fieldset>
+		{/if}
 		<ol class="card phases">
 			{#each rows as row (row.step)}
 				<li class:off={!row.on}>
 					<label class="check">
 						<input type="checkbox" name="an-{row.step}" value="1" bind:checked={row.on} />
 						<span class="n" aria-hidden="true">{row.step}</span>
-						<span class="label">{row.label}</span>
+						<span class="label">
+							{row.label}
+							{#if row.on && plan?.begin.has(row.step)}
+								<small class="begin">{t('bake.from', clockLabel(plan.begin.get(row.step)!, now, uiLang()))}</small>
+							{/if}
+						</span>
 					</label>
 					<label class="dur">
 						<span class="visually-hidden">{t('bake.durationFor', row.label)}</span>
@@ -67,11 +120,26 @@
 		</ol>
 		{#if invalid}
 			<p class="error" role="alert">{t('bake.durationHint')}</p>
+		{:else if mode === 'ziel' && now}
+			{#if !bufferOk}
+				<p class="error" role="alert">{t('bake.bufferHint')}</p>
+			{:else if plan && late}
+				<p class="error" role="status">
+					{t('bake.tooLate', remainingLabel(late, uiLang()), clockLabel(now + plan.end - plan.start, now, uiLang()))}
+				</p>
+			{:else if plan}
+				<p class="eta" role="status">
+					{t('bake.beginAt')} <strong>{clockLabel(plan.start, now, uiLang())}</strong> → {t('bake.doneAt', clockLabel(plan.end, now, uiLang()))}
+				</p>
+				<p class="muted note">{t('bake.planNote')}</p>
+			{:else if active.length}
+				<p class="error" role="alert">{t('bake.endHint')}</p>
+			{/if}
 		{:else if total && now}
 			<p class="eta">{t('bake.startNow')} → <strong>{t('bake.doneAt', clockLabel(now + total * 1000, now, uiLang()))}</strong></p>
 		{/if}
 		{#if form?.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
-		<button class="primary" disabled={busy || invalid || !total}>🍞 {t('bake.start')}</button>
+		<button class="primary" disabled={busy || invalid || !total}>🍞 {mode === 'ziel' ? t('bake.modeNow') : t('bake.start')}</button>
 	</form>
 {/if}
 
@@ -86,6 +154,45 @@
 		display: grid;
 		gap: 0.9rem;
 		max-width: 40rem;
+	}
+	.when {
+		display: grid;
+		margin: 0;
+		padding: 0.5rem 1rem;
+	}
+	.target {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem;
+		padding: 0.5rem 0;
+	}
+	.target label {
+		display: grid;
+		gap: 0.3rem;
+		min-width: 0;
+		font-weight: 600;
+		font-size: 0.95rem;
+	}
+	.target input {
+		min-width: 0;
+		width: 100%;
+	}
+	.target .buffer,
+	.target small {
+		grid-column: 1 / -1;
+	}
+	.target .buffer input {
+		max-width: 8rem;
+	}
+	.begin {
+		display: block;
+		color: var(--accent);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.note {
+		margin: 0;
+		font-size: 0.92rem;
 	}
 	.phases {
 		list-style: none;
