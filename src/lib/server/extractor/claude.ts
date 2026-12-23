@@ -1,12 +1,22 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
+import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult, type ExtractionResult } from '#lib/recipe.ts';
 import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
 import { classifyUserPrompt, translateUserPrompt, UnavailableError, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+
+/** Fehlerarten, die mitten im Stream kommen – dann ohne HTTP-Status. */
+const STREAM_UNAVAILABLE = ['overloaded_error', 'api_error', 'rate_limit_error', 'timeout_error', 'billing_error'];
 
 /** Guthaben, Ratenlimit, Überlastung und Verbindungsfehler als UnavailableError – dann kann die Ausweich-KI helfen. */
 const unavailable = (err: unknown): never => {
 	if (err instanceof Anthropic.APIConnectionError) throw new UnavailableError(`Claude ist nicht erreichbar: ${err.message}`);
+	if (err instanceof Anthropic.APIError && err.status === undefined && err.type && STREAM_UNAVAILABLE.includes(err.type)) {
+		throw new UnavailableError(`Claude hat die Antwort abgebrochen (${err.type}) – später erneut versuchen.`);
+	}
+	// Verbindung reißt mitten in der Antwort ab: Das SDK verpackt den Netzwerkfehler ohne eigenen Typ
+	if (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError) && err.cause) {
+		throw new UnavailableError(`Verbindung zu Claude abgebrochen: ${err.message}`);
+	}
 	if (err instanceof Anthropic.APIError && err.status !== undefined) {
 		if (err.status === 402 || err.status === 429) throw new UnavailableError(`Claude: Kontingent bzw. Ratenlimit erreicht (HTTP ${err.status}) – später erneut versuchen.`);
 		if (err.status >= 500) throw new UnavailableError(`Claude ist überlastet (HTTP ${err.status}) – später erneut versuchen.`);
@@ -79,16 +89,20 @@ export class ClaudeExtractor implements RecipeExtractor {
 		system: string,
 		content: Anthropic.Beta.Messages.BetaContentBlockParam[]
 	): Promise<ExtractionOutput> {
-		const response = await this.client.beta.messages.parse({
+		// Gestreamt, weil das SDK Anfragen mit so vielen Tokens sonst ablehnt („Streaming is required …“).
+		// Das Ergebnis lesen wir selbst: Das SDK würde eine abgeschnittene Antwort schon vor der Prüfung
+		// von stop_reason als JSON-Fehler melden.
+		const format = betaZodOutputFormat(ExtractionResultSchema);
+		const response = await this.client.beta.messages.stream({
 			model: this.model,
 			max_tokens: 32000,
 			system,
 			thinking: { type: 'adaptive' },
-			output_config: { effort: this.effort, format: betaZodOutputFormat(ExtractionResultSchema) },
+			output_config: { effort: this.effort, format: { type: format.type, schema: format.schema } },
 			betas: ['server-side-fallback-2026-07-01'],
 			fallbacks: 'default',
 			messages: [{ role: 'user', content }]
-		}).catch(unavailable);
+		}).finalMessage().catch(unavailable);
 
 		if (response.stop_reason === 'refusal') {
 			throw new Error('Die Erkennung wurde vom Modell abgelehnt.');
@@ -96,8 +110,13 @@ export class ClaudeExtractor implements RecipeExtractor {
 		if (response.stop_reason === 'max_tokens') {
 			throw new Error('Antwort abgeschnitten (zu viele Rezepte auf einmal?).');
 		}
-		const result = response.parsed_output;
-		if (!result) throw new Error('Antwort konnte nicht gelesen werden.');
+		const text = response.content.find((b) => b.type === 'text')?.text;
+		let result: ExtractionResult;
+		try {
+			result = format.parse(text ?? '');
+		} catch {
+			throw new Error('Antwort konnte nicht gelesen werden.');
+		}
 
 		return {
 			result,
