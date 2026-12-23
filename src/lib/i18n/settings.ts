@@ -22,7 +22,7 @@ const SECTIONS_EN: Record<string, { title: string; intro: string }> = {
 	erkennung: {
 		title: 'Recipe recognition',
 		intro:
-			'An AI reads photos, PDFs and web pages and turns them into recipes with ingredients and steps. This needs an API key from a provider. Without a key you can still create and edit recipes by hand.'
+			'An AI reads photos, PDFs and web pages and turns them into recipes with ingredients and steps. This needs an API key from a provider or a model of your own. Without an AI you can still create and edit recipes by hand.'
 	},
 	sprachen: {
 		title: 'Languages',
@@ -57,35 +57,6 @@ const SECTIONS_EN: Record<string, { title: string; intro: string }> = {
 };
 
 const FIELDS_EN: Record<string, FieldEn> = {
-	EXTRACTOR: {
-		label: 'Provider',
-		options: { openai: 'OpenAI-compatible (OpenAI, Azure, Ollama …)', mock: 'Demo (no AI, returns sample recipes)' }
-	},
-	GEMINI_API_KEY: {
-		label: 'Gemini API key',
-		help: 'Free: sign in to Google AI Studio with a Google account, accept the terms and choose “Create API key”. The free tier needs no credit card and has a daily quota that is usually enough for a family.',
-		link: 'Create a free Gemini API key'
-	},
-	ANTHROPIC_API_KEY: { label: 'Anthropic API key', help: 'From the Claude Console under “API Keys”.' },
-	OPENAI_BASE_URL: { label: 'API address', help: 'Empty = OpenAI. Azure OpenAI: …/openai/v1, Ollama: http://host:11434/v1.' },
-	OPENAI_API_KEY: { label: 'API key', help: 'Usually not needed for local models (e.g. Ollama).' },
-	EXTRACTOR_MODEL: {
-		label: 'Model',
-		placeholder: 'empty = default model',
-		help: 'Only change this if you want a specific model. Required for “OpenAI-compatible” (for Azure the deployment name).'
-	},
-	GEMINI_FALLBACK_MODEL: { label: 'Fallback models', help: 'Tried in order when the main model is overloaded or out of quota. “-” = none.' },
-	EXTRACTOR_EFFORT: { label: 'Thoroughness' },
-	FALLBACK_BASE_URL: {
-		label: 'Backup AI: API address',
-		help: 'A second, OpenAI-compatible AI (e.g. Ollama on your own network). It only steps in when the provider above is out of quota, overloaded or unreachable – it then receives the photos or texts. Empty = none.'
-	},
-	FALLBACK_MODEL: { label: 'Backup AI: model', help: 'Must understand images if it should recognize photos too.' },
-	FALLBACK_API_KEY: { label: 'Backup AI: API key', help: 'Usually not needed for local models.' },
-	FALLBACK_TIMEOUT_MIN: {
-		label: 'Backup AI: wait at most (minutes)',
-		help: 'Without a graphics card a photo often takes several minutes. Other recognitions wait that long too. At most 120.'
-	},
 	RECIPE_LANGUAGES: {
 		label: 'Recipe languages',
 		help: 'The first selected language (in the order of the list) applies to everyone who hasn’t chosen yet, and to the public page.'

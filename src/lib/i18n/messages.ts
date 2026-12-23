@@ -36,7 +36,14 @@ const EXACT: Record<string, string> = {
 	'Für „Nur noch über den Anbieter“ müssen Adresse und Client-ID gesetzt sein.': 'For “Sign in via the provider only”, the address and client ID must be set.',
 	'Den Anbieter bitte nicht wechseln, solange „Nur noch über den Anbieter“ an ist – sonst passt keine Verknüpfung mehr. Erst ausschalten, wechseln, Konten neu verknüpfen.': 'Please don’t change the provider while “Sign in via the provider only” is on – otherwise no link fits any more. Turn it off first, change, then link the accounts again.',
 	'Verknüpfe zuerst dein eigenes Konto unter „Mein Profil“ mit dem Anbieter – sonst sperrst du dich aus.': 'Link your own account with the provider under “My profile” first – otherwise you lock yourself out.',
-	'Für „OpenAI-kompatibel“ bitte ein Modell angeben.': 'For “OpenAI-compatible”, please enter a model.',
+	'Im Notfallmodus lassen sich die KI-Anbieter nicht ändern.': 'AI providers can’t be changed in safe mode.',
+	'bitte die API-Adresse angeben.': 'please enter the API address.',
+	'bitte eine vollständige Adresse mit http:// oder https:// angeben.': 'please enter a full address with http:// or https://.',
+	'Wartezeit bitte als Zahl von 1 bis 120 angeben.': 'please enter the waiting time as a number from 1 to 120.',
+	'bitte ein Modell angeben.': 'please enter a model.',
+	'bitte einen API-Key eintragen.': 'please enter an API key.',
+	'Eingabe zu lang.': 'input too long.',
+	'„Demo“ geht nur allein, ohne weitere KI-Anbieter.': '“Demo” only works on its own, without other AI providers.',
 	'In der Konfiguration ist „Nur über den Anbieter“ an – erst dein Konto verknüpfen.': '“Sign in via the provider only” is on in the configuration – link your account first.',
 	"Bitte einen Link oder den Rezepttext einfügen.": "Please paste a link or the recipe text.",
 	"Der eingefügte Text ist zu kurz für ein Rezept.": "The pasted text is too short for a recipe.",
@@ -81,7 +88,7 @@ const EXACT: Record<string, string> = {
 	"Datei ist kein Backup der Rezeptkiste.": "The file isn’t a Rezeptkiste backup.",
 	"Zu wenig freier Speicherplatz für das Einspielen.": "Not enough free disk space to restore.",
 	"Gerade läuft noch eine Rezept-Erkennung oder ein Import – bitte warten und dann erneut einspielen.": "A recipe recognition or import is still running – please wait and then restore again.",
-	'OpenAI-kompatibel': 'OpenAI-compatible',
+	'Eigenes Modell': 'Own model',
 	'Beispiel (ohne KI)': 'Sample (no AI)',
 	'Bitte zur Bestätigung EINSPIELEN eintippen.': 'Please type RESTORE to confirm.',
 	'Einspielen fehlgeschlagen (siehe Log).': 'Restore failed (see log).',
@@ -94,11 +101,12 @@ const EXACT: Record<string, string> = {
 	'Im Backup kann sich niemand über PocketID anmelden.': 'Nobody in the backup can sign in via PocketID.',
 	'Backvorgang nicht gefunden': 'Bake not found',
 	'Bitte als Stunden:Minuten angeben, z. B. 1:30.': 'Please enter as hours:minutes, e.g. 1:30.',
-	'Für die Ausweich-KI bitte Adresse und Modell angeben (oder beides leer lassen).': 'For the backup AI, please enter address and model (or leave both empty).',
 	'Mindestens eine Phase auswählen.': 'Choose at least one phase.'
 };
 
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
+	[/^(\d)\. (Google Gemini|Anthropic Claude|OpenAI|Eigenes Modell|Demo): (.+)$/, (n, l, x) => `${n}. ${msg('en', l)}: ${msg('en', x)}`],
+	[/^Höchstens (\d+) KI-Anbieter\.$/, (n) => `At most ${n} AI providers.`],
 	[/^Das Passwort braucht mindestens (\d+) Zeichen\.$/, (n) => `The password needs at least ${n} characters.`],
 	[/^„(.+)“ ist schon vergeben\. Bitte einen anderen Namen wählen\.$/, (n) => `“${n}” is already taken. Please choose another name.`],
 	[/^„(.+)“ gibt es schon\.$/, (n) => `“${n}” already exists.`],

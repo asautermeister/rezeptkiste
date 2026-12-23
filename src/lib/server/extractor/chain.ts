@@ -12,20 +12,21 @@ import {
 
 const text = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** Auch die Nächsten sind gescheitert; cause = Fehler der letzten versuchten KI (der Text nennt alle). */
+export class ChainError extends Error {}
+
 /**
- * Haupt-KI mit Ausweich-KI: Ist die erste gerade nicht nutzbar (Kontingent, Überlastung, nicht
- * erreichbar – UnavailableError), übernimmt die zweite. Andere Fehler (falscher Schlüssel, falsches
+ * Mehrere KIs der Reihe nach: Ist eine gerade nicht nutzbar (Kontingent, Überlastung, nicht
+ * erreichbar – UnavailableError), übernimmt die nächste. Andere Fehler (falscher Schlüssel, falsches
  * Modell, unlesbare Antwort) gehen durch, sonst fiele eine falsche Einstellung nie auf.
  */
-export class FallbackExtractor implements RecipeExtractor {
+export class ChainExtractor implements RecipeExtractor {
 	readonly name: string;
-	private readonly main: RecipeExtractor;
-	private readonly backup: RecipeExtractor;
+	private readonly list: RecipeExtractor[];
 
-	constructor(main: RecipeExtractor, backup: RecipeExtractor) {
-		this.name = main.name;
-		this.main = main;
-		this.backup = backup;
+	constructor(list: RecipeExtractor[]) {
+		this.name = list[0].name;
+		this.list = list;
 	}
 
 	extract(images: ExtractorImage[], hints: ExtractorHints): Promise<ExtractionOutput> {
@@ -45,16 +46,18 @@ export class FallbackExtractor implements RecipeExtractor {
 	}
 
 	private async run<T>(call: (x: RecipeExtractor) => Promise<T>): Promise<T> {
-		try {
-			return await call(this.main);
-		} catch (err) {
-			if (!(err instanceof UnavailableError)) throw err;
-			console.warn(`${err.message} Die Ausweich-KI übernimmt.`);
+		const failed: string[] = [];
+		for (const [i, x] of this.list.entries()) {
 			try {
-				return await call(this.backup);
-			} catch (second) {
-				throw new Error(`${err.message} Ausweich-KI: ${text(second)}`, { cause: second });
+				return await call(x);
+			} catch (err) {
+				const more = i < this.list.length - 1;
+				if (!i && !(err instanceof UnavailableError)) throw err;
+				failed.push(i ? `${i + 1}. KI: ${text(err)}` : text(err));
+				if (!more || !(err instanceof UnavailableError)) throw i ? new ChainError(failed.join(' '), { cause: err }) : err;
+				console.warn(`${text(err)} Die nächste KI übernimmt.`);
 			}
 		}
+		throw new Error('Keine KI eingerichtet.');
 	}
 }

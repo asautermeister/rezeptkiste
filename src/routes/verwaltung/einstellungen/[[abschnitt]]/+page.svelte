@@ -6,9 +6,10 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { trackUnsaved } from '#lib/unsaved.svelte.ts';
+	import AiProviders from '#lib/components/AiProviders.svelte';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { page } from '$app/state';
-	import { FIELD_GROUPS, type FieldGroup, type SettingField, type SettingSection } from '#lib/settings-schema.ts';
+	import type { SettingField, SettingSection } from '#lib/settings-schema.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -37,17 +38,7 @@
 		folds = {};
 	});
 
-	const matches = (w: { key: string; is: string[] } | undefined) => !!w && w.is.includes(vals[w.key] ?? '');
-	const visible = (f: SettingField) => !f.when || matches(f.when);
-	const groupOf = (f: SettingField): FieldGroup | null => (f.group && !matches(f.mainWhen) ? f.group : null);
-	/** Im Block „Ausweich-KI“ steht der Name schon in der Überschrift */
-	function shortLabel(f: SettingField, g: FieldGroup) {
-		const start = `${t('set.group', g)}: `;
-		if (!f.label.startsWith(start)) return f.label;
-		const rest = f.label.slice(start.length);
-		return rest.charAt(0).toUpperCase() + rest.slice(1);
-	}
-	const isSet = (fields: SettingField[]) => fields.some((f) => data.fields[f.key].set);
+	const visible = (f: SettingField) => !f.when || f.when.is.includes(vals[f.when.key] ?? '');
 	// Abschnitte ausgeschalteter Funktionen ausblenden (auch in der Ersteinrichtung)
 	let all = $derived(settingSections(uiLang()).filter((x) => !data.hiddenSections.includes(x.id)));
 	let sections = $derived(all.filter((x) => x.id === data.section));
@@ -111,7 +102,8 @@
 	</section>
 {/if}
 
-{#snippet field(f: SettingField, label: string)}
+{#snippet field(f: SettingField)}
+	{@const label = f.label}
 	{@const st = data.fields[f.key]}
 	<input type="hidden" name="__field" value={f.key} />
 	<div class="field">
@@ -207,39 +199,36 @@
 				// vor der Weiterleitung zum nächsten Schritt, sonst käme die Rückfrage
 				if (result.type === 'redirect') await unsaved.markSaved(s.id);
 				await update({ reset: false });
-				// Die Meldung kann ein Feld in einem zugeklappten Block betreffen
-				if (result.type === 'failure') for (const g of FIELD_GROUPS) folds[g] = true;
-				if (result.type === 'success') await unsaved.markSaved(s.id, key);
+				if (result.type === 'success') await unsaved.markSaved(s.id, key === 'AI_PROVIDERS' ? undefined : key);
 			}}
 	>
 		<input type="hidden" name="section" value={s.id} />
 		{#if data.setup?.next}<input type="hidden" name="weiter" value={data.setup.next} />{/if}
-		<div class="fields">
-			{#each shown.filter((f) => !groupOf(f)) as f (f.key)}{@render field(f, f.label)}{/each}
-		</div>
-		{#each FIELD_GROUPS as g (g)}
-			{@const inGroup = shown.filter((f) => groupOf(f) === g)}
-			{#if inGroup.length}
-				<!-- Ungültige Eingabe im zugeklappten Block: aufklappen, sonst bliebe das Speichern ohne Meldung hängen -->
-				<details
-					class="group"
-					open={folds[g] ?? (isSet(inGroup) || (form?.section === s.id && !!form.error))}
-					ontoggle={(e) => (folds[g] = e.currentTarget.open)}
-					oninvalidcapture={(e) => (e.currentTarget.open = true)}
-				>
-					<summary>
-						<span class="name">{t('set.group', g)}</span>
-						<span class="badge" class:quiet={!isSet(inGroup)}>{t('set.groupSet', g, isSet(inGroup))}</span>
-					</summary>
-					<div class="fields">
-						{#each inGroup as f (f.key)}{@render field(f, shortLabel(f, g))}{/each}
-					</div>
-				</details>
+		{#if s.id === 'erkennung' && data.ai}
+			<AiProviders list={data.ai.list} spare={data.ai.spare} />
+			{#if data.ai.stored}
+				<p class="reset">
+					<button
+						class="link underline"
+						formaction={action('reset')}
+						formnovalidate
+						name="reset"
+						value="AI_PROVIDERS"
+						onclick={(e) => !confirm(t('ai.resetConfirm')) && e.preventDefault()}
+					>
+						{data.ai.envSet ? t('ai.resetToEnv') : t('ai.reset')}
+					</button>
+				</p>
 			{/if}
-		{/each}
+		{:else}
+			<div class="fields">
+				{#each shown as f (f.key)}{@render field(f)}{/each}
+			</div>
+		{/if}
 		{#if form?.section === s.id}
 			{#if form.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
 			{#if 'saved' in form}<p class="ok" role="status">{form.saved ? t('set.saved') : t('set.unchanged')}</p>{/if}
+			{#if 'resetAi' in form}<p class="ok" role="status">{t('ai.wasReset')}</p>{/if}
 			{#if 'reset' in form}<p class="ok" role="status">{t('set.wasReset', form.reset ?? '')}</p>{/if}
 		{/if}
 		<div class="actions">
@@ -270,7 +259,7 @@
 		>
 			<summary>
 				<span class="name">PocketID</span>
-				<span class="badge" class:quiet={!oidcSet}>{t('set.groupSet', 'pocketid', oidcSet)}</span>
+				<span class="badge" class:quiet={!oidcSet}>{oidcSet ? t('set.oidcOn') : t('set.oidcOff')}</span>
 			</summary>
 			<div class="stack">{@render body(pocketid)}</div>
 		</details>
@@ -350,11 +339,13 @@
 		gap: 1rem;
 		margin: 1rem 0;
 	}
-	details.group {
-		margin-bottom: 1rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg);
+	.reset {
+		margin: 0 0 1rem;
+		font-size: 0.92rem;
+	}
+	.reset button {
+		padding-inline: 0;
+		text-align: left;
 	}
 	details.section {
 		margin-top: 1rem;
@@ -388,13 +379,6 @@
 	.badge.quiet {
 		background: none;
 		color: var(--muted);
-	}
-	.group > summary {
-		padding: 0 0.9rem;
-	}
-	.group > .fields {
-		margin: 0;
-		padding: 0.25rem 0.9rem 1rem;
 	}
 	.section > .stack {
 		padding-bottom: 1.25rem;

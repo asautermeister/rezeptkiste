@@ -114,7 +114,7 @@ Es läuft schon ein Webserver, oder die App soll nur im Heimnetz laufen? Siehe
 
 Rezepte, Fotos und Konten liegen nur auf deinem Server; die App lädt keine Schriften, Skripte oder Tracker von außen.
 An den gewählten KI-Anbieter gehen beim Erkennen die Fotos, PDFs bzw. Texte und beim Übersetzen und Einordnen die
-Rezepttexte. Bei der kostenlosen Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen. Wer das nicht will,
+Rezepttexte. Sind mehrere eingerichtet, gehen sie bei einem Ausfall an den nächsten. Bei der kostenlosen Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen. Wer das nicht will,
 nimmt einen anderen Anbieter oder ein eigenes Modell, z. B. mit Ollama:
 [KI-Anbieter und Datenschutz](docs/einstellungen.md#rezept-erkennung-und-datenschutz).
 
@@ -123,7 +123,7 @@ nimmt einen anderen Anbieter oder ein eigenes Modell, z. B. mit Ollama:
 | | |
 |---|---|
 | [Installation und Betrieb](docs/installation.md) | HTTPS, vorhandener Webserver, NAS und Portainer, Updates, Docker als Snap |
-| [Einstellungen, KI und Sprachen](docs/einstellungen.md) | KI-Anbieter und Kosten, Ausweich-KI, Übersetzungen, Aussperr-Notausgang |
+| [Einstellungen, KI und Sprachen](docs/einstellungen.md) | KI-Anbieter, Reihenfolge und Kosten, Übersetzungen, Aussperr-Notausgang |
 | [Konten und Anmeldung](docs/konten.md) | Einladen, Passwort vergessen, PocketID |
 | [Funktionen im Detail](docs/funktionen.md) | Backen, Wochenplan, öffentliche Seite, Mealie, Kategorien |
 | [Backup](docs/backup.md) | herunterladen, nächtlich sichern, wiederherstellen |

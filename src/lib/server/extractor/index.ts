@@ -1,87 +1,101 @@
-import { config } from '../config.ts';
+import { DEFAULT_TIMEOUT_MIN } from '#lib/ai-providers.ts';
+import { aiProviders, type AiProvider } from '../ai-providers.ts';
+import { ChainExtractor } from './chain.ts';
 import { ClaudeExtractor } from './claude.ts';
-import { FallbackExtractor } from './fallback.ts';
 import { GeminiExtractor } from './gemini.ts';
 import { MockExtractor } from './mock.ts';
 import { OpenAIExtractor } from './openai.ts';
 import type { RecipeExtractor } from './types.ts';
 
-const DEFAULT_MODEL: Record<string, string> = { claude: 'claude-opus-5-5', gemini: 'gemini-3.6-flash' };
+const DEFAULT_MODEL = { claude: 'claude-opus-5-5', gemini: 'gemini-3.6-flash' };
+const GEMINI_FALLBACK = 'gemini-3.5-flash,gemini-3.5-flash-lite';
+const OPENAI_URL = 'https://api.openai.com/v1';
 
-let instance: RecipeExtractor | undefined;
-let built = '';
-let withBackup: RecipeExtractor | undefined;
-let builtBackup = '';
+const LABEL = { claude: 'Claude', gemini: 'Gemini', openai: 'OpenAI', eigen: 'Eigenes Modell', mock: 'Beispiel (ohne KI)' };
 
-/** Anbieter und Modell für „Über diese Installation“ – ohne Schlüssel. */
+const geminiFallback = (p: AiProvider) =>
+	(p.fallbackModels ?? GEMINI_FALLBACK)
+		.split(',')
+		.map((x) => x.trim())
+		.filter((x) => x && x !== '-');
+
+const modelOf = (p: AiProvider) => p.model ?? (p.type === 'claude' || p.type === 'gemini' ? DEFAULT_MODEL[p.type] : null);
+
+/** Anbieter und Modelle der Reihe nach für „Über diese Installation“ – ohne Schlüssel. */
 export function extractorInfo() {
-	const provider = config.extractor;
-	const label = { claude: 'Claude', gemini: 'Gemini', openai: 'OpenAI-kompatibel', mock: 'Beispiel (ohne KI)' }[provider] ?? provider;
-	const model = provider === 'mock' ? null : (config.extractorModel ?? DEFAULT_MODEL[provider] ?? null);
-	let detail: string | null = null;
-	if (provider === 'gemini' && config.geminiFallback.length) detail = `Ausweichmodelle: ${config.geminiFallback.join(', ')}`;
-	if (provider === 'openai') {
-		try {
-			detail = `über ${new URL(config.openaiBaseUrl).host}`;
-		} catch {
-			detail = null;
-		}
+	let list: AiProvider[] = [];
+	try {
+		list = aiProviders();
+	} catch {
+		// unbekannter EXTRACTOR: Die Erkennung selbst meldet den Fehler
 	}
-	const backup = provider === 'mock' ? null : config.fallbackAi;
-	return { label, model, detail, backup: backup?.model ?? null };
+	return list.map((p) => {
+		let detail: string | null = null;
+		if (p.type === 'gemini' && geminiFallback(p).length) detail = `Ausweichmodelle: ${geminiFallback(p).join(', ')}`;
+		if (p.type === 'eigen' && p.url && URL.canParse(p.url)) detail = `über ${new URL(p.url).host}`;
+		return { label: LABEL[p.type], model: modelOf(p), detail };
+	});
+}
+
+function build(p: AiProvider): RecipeExtractor {
+	const where = 'in der Verwaltung unter „Rezept-Erkennung“ eintragen';
+	switch (p.type) {
+		case 'claude':
+			if (!p.apiKey) throw new Error(`Kein Anthropic-API-Key – ${where}.`);
+			return new ClaudeExtractor(p.apiKey, p.model ?? DEFAULT_MODEL.claude, p.effort ?? 'high');
+		case 'gemini':
+			if (!p.apiKey) throw new Error(`Kein Gemini-API-Key – ${where}.`);
+			return new GeminiExtractor(p.apiKey, p.model ?? DEFAULT_MODEL.gemini, geminiFallback(p));
+		case 'openai':
+			if (!p.model) throw new Error(`Für OpenAI bitte ein Modell ${where} (oder EXTRACTOR_MODEL setzen).`);
+			return new OpenAIExtractor(OPENAI_URL, p.apiKey, p.model);
+		case 'eigen':
+			if (!p.model || !p.url) throw new Error(`Für das eigene Modell bitte Adresse und Modell ${where} (oder EXTRACTOR_MODEL setzen).`);
+			return new OpenAIExtractor(p.url, p.apiKey, p.model, (p.timeoutMin ?? DEFAULT_TIMEOUT_MIN) * 60_000);
+		case 'mock':
+			return new MockExtractor();
+	}
+}
+
+let built = '';
+let chain: RecipeExtractor | undefined;
+let batch: RecipeExtractor | undefined;
+
+/** Nach einer Änderung in der Verwaltung neu aufbauen */
+function current() {
+	const list = aiProviders();
+	const sig = JSON.stringify(list);
+	if (!chain || !batch || sig !== built) {
+		chain = batch = undefined;
+		if (!list.length) throw new Error('Keine KI eingerichtet – in der Verwaltung unter „Rezept-Erkennung“ hinzufügen.');
+		const first = build(list[0]);
+		const rest = list.slice(1).flatMap((p) => {
+			try {
+				return [{ ai: build(p), batch: !!p.batch }];
+			} catch (err) {
+				// z. B. Key nach einem neuen SESSION_SECRET nicht mehr lesbar: die übrigen bleiben nutzbar
+				console.warn(`Ausweich-KI ${LABEL[p.type]} übersprungen: ${err instanceof Error ? err.message : err}`);
+				return [];
+			}
+		});
+		const withRest = (l: typeof rest) => (l.length ? new ChainExtractor([first, ...l.map((x) => x.ai)]) : first);
+		chain = withRest(rest);
+		batch = withRest(rest.filter((x) => x.batch));
+		built = sig;
+	}
+	return { chain, batch };
 }
 
 /**
- * Erkennung nach den aktuellen Einstellungen, mit Ausweich-KI, falls eingerichtet. Für einzelne Rezepte –
- * Läufe über viele Rezepte nehmen mainExtractor(), sonst blockiert ein langsames Modell stundenlang alles andere.
+ * Erkennung nach den aktuellen Einstellungen: der erste Anbieter, bei Ausfall die weiteren. Für einzelne
+ * Rezepte – Läufe über viele nehmen batchExtractor().
  */
-export function extractor(): RecipeExtractor {
-	const main = mainExtractor();
-	const b = config.fallbackAi;
-	if (!b || config.extractor === 'mock') return main;
-	const sig = built + JSON.stringify(b);
-	if (!withBackup || sig !== builtBackup) {
-		withBackup = new FallbackExtractor(
-			main,
-			new OpenAIExtractor(b.url, b.apiKey, b.model, b.timeoutMs, { url: 'FALLBACK_BASE_URL', key: 'FALLBACK_API_KEY', model: 'FALLBACK_MODEL' })
-		);
-		builtBackup = sig;
-	}
-	return withBackup;
-}
+export const extractor = (): RecipeExtractor => current().chain;
 
-/** Nur der gewählte Anbieter; nach einer Änderung in der Verwaltung neu aufgebaut. */
-export function mainExtractor(): RecipeExtractor {
-	const sig = JSON.stringify([config.extractor, config.extractorModel, config.extractorEffort, config.geminiApiKey, config.anthropicApiKey, config.geminiFallback, config.openaiBaseUrl, config.openaiApiKey]);
-	if (instance && sig === built) return instance;
-	instance = undefined;
-	switch (config.extractor) {
-		case 'claude':
-			if (!config.anthropicApiKey) throw new Error('Kein Anthropic-API-Key – in der Verwaltung unter „Rezept-Erkennung“ eintragen.');
-			instance = new ClaudeExtractor(config.anthropicApiKey, config.extractorModel ?? DEFAULT_MODEL.claude, config.extractorEffort);
-			break;
-		case 'gemini':
-			if (!config.geminiApiKey) throw new Error('Kein Gemini-API-Key – in der Verwaltung unter „Rezept-Erkennung“ eintragen.');
-			instance = new GeminiExtractor(
-				config.geminiApiKey,
-				config.extractorModel ?? DEFAULT_MODEL.gemini,
-				config.geminiFallback
-			);
-			break;
-		case 'openai':
-			if (!config.extractorModel) {
-				throw new Error('Für EXTRACTOR=openai bitte EXTRACTOR_MODEL setzen (Modell bzw. bei Azure der Deployment-Name).');
-			}
-			instance = new OpenAIExtractor(config.openaiBaseUrl, config.openaiApiKey, config.extractorModel);
-			break;
-		case 'mock':
-			instance = new MockExtractor();
-			break;
-		default:
-			throw new Error(`Unbekannter EXTRACTOR: ${config.extractor}`);
-	}
-	built = sig;
-	return instance;
-}
+/**
+ * Für Läufe über viele Rezepte: der erste Anbieter und nur die weiteren, die dafür freigegeben sind,
+ * sonst blockiert ein langsames Modell stundenlang alles andere.
+ */
+export const batchExtractor = (): RecipeExtractor => current().batch;
 
 export type { RecipeExtractor } from './types.ts';

@@ -79,7 +79,7 @@ export function areaStatus() {
 		pocketid: !!config.oidc,
 		featuresOn: f.filter(Boolean).length,
 		featuresTotal: f.length,
-		ai: { label: ai.label, backup: ai.backup },
+		ai: ai.map((x) => x.label),
 		languages: config.recipeLanguages.map(langLabel),
 		mealie: featureEnabled('mealie') && config.mealie ? new URL(config.mealie.url).host : null,
 		backupAt: getSetting('last_backup_download') ?? null,

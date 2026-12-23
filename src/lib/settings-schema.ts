@@ -9,10 +9,6 @@ import { LANGUAGES } from './languages.ts';
 
 export type FieldType = 'text' | 'url' | 'number' | 'time' | 'bool' | 'select' | 'multi' | 'secret' | 'password';
 
-/** Eingeklappte Blöcke innerhalb eines Abschnitts, in dieser Reihenfolge */
-export const FIELD_GROUPS = ['erweitert', 'ausweich'] as const;
-export type FieldGroup = (typeof FIELD_GROUPS)[number];
-
 export interface SettingField {
 	key: string;
 	label: string;
@@ -26,10 +22,6 @@ export interface SettingField {
 	fallback?: string;
 	/** Nur zeigen, wenn ein anderes Feld einen dieser Werte hat */
 	when?: { key: string; is: string[] };
-	/** Eingeklappter Block, in dem das Feld steht (ohne: immer sichtbar) */
-	group?: FieldGroup;
-	/** Trotz group sichtbar, wenn ein anderes Feld einen dieser Werte hat (dann z. B. Pflicht) */
-	mainWhen?: { key: string; is: string[] };
 	/** Schalter (bool): Standard, wenn nichts gespeichert ist */
 	defaultOn?: boolean;
 	/** Schalter (bool): standardmäßig an, sobald eine dieser Einstellungen gesetzt ist */
@@ -99,114 +91,9 @@ export const SETTING_SECTIONS: SettingSection[] = [
 		id: 'erkennung',
 		title: 'Rezept-Erkennung',
 		intro:
-			'Fotos, PDFs und Webseiten liest eine KI und macht daraus Rezepte mit Zutaten und Schritten. Dafür braucht es einen API-Key eines Anbieters. Ohne Key kannst du Rezepte trotzdem von Hand anlegen und bearbeiten.',
-		fields: [
-			{
-				key: 'EXTRACTOR',
-				label: 'Anbieter',
-				type: 'select',
-				options: [
-					{ value: 'gemini', label: 'Google Gemini' },
-					{ value: 'claude', label: 'Anthropic Claude' },
-					{ value: 'openai', label: 'OpenAI-kompatibel (OpenAI, Azure, Ollama …)' },
-					{ value: 'mock', label: 'Demo (ohne KI, liefert Beispielrezepte)' }
-				],
-				fallback: 'gemini'
-			},
-			{
-				key: 'GEMINI_API_KEY',
-				label: 'Gemini-API-Key',
-				type: 'secret',
-				help: 'Kostenlos: mit einem Google-Konto im Google AI Studio anmelden, den Nutzungsbedingungen zustimmen und „API-Schlüssel erstellen“ wählen. Die kostenlose Stufe braucht keine Kreditkarte und hat ein Tageskontingent, das für den Familienbetrieb meist reicht.',
-				link: { href: 'https://aistudio.google.com/apikey', label: 'Kostenlosen Gemini-API-Key erstellen' },
-				when: { key: 'EXTRACTOR', is: ['gemini'] }
-			},
-			{
-				key: 'ANTHROPIC_API_KEY',
-				label: 'Anthropic-API-Key',
-				type: 'secret',
-				help: 'Aus der Claude-Konsole unter „API Keys“.',
-				when: { key: 'EXTRACTOR', is: ['claude'] }
-			},
-			{
-				key: 'OPENAI_BASE_URL',
-				label: 'API-Adresse',
-				type: 'url',
-				placeholder: 'https://api.openai.com/v1',
-				help: 'Leer = OpenAI. Azure OpenAI: …/openai/v1, Ollama: http://host:11434/v1.',
-				when: { key: 'EXTRACTOR', is: ['openai'] }
-			},
-			{
-				key: 'OPENAI_API_KEY',
-				label: 'API-Key',
-				type: 'secret',
-				help: 'Bei lokalen Modellen (z. B. Ollama) meist nicht nötig.',
-				when: { key: 'EXTRACTOR', is: ['openai'] }
-			},
-			{
-				key: 'EXTRACTOR_MODEL',
-				group: 'erweitert',
-				mainWhen: { key: 'EXTRACTOR', is: ['openai'] },
-				label: 'Modell',
-				type: 'text',
-				placeholder: 'leer = Standardmodell',
-				help: 'Nur ändern, wenn du ein bestimmtes Modell nutzen willst. Bei „OpenAI-kompatibel“ Pflicht (bei Azure der Deployment-Name).',
-				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
-			},
-			{
-				key: 'GEMINI_FALLBACK_MODEL',
-				group: 'erweitert',
-				label: 'Ausweich-Modelle',
-				type: 'text',
-				placeholder: 'gemini-3.5-flash,gemini-3.5-flash-lite',
-				help: 'Werden der Reihe nach probiert, wenn das Hauptmodell überlastet oder sein Kontingent aufgebraucht ist. „-“ = keine.',
-				when: { key: 'EXTRACTOR', is: ['gemini'] }
-			},
-			{
-				key: 'EXTRACTOR_EFFORT',
-				group: 'erweitert',
-				label: 'Gründlichkeit',
-				type: 'select',
-				options: ['low', 'medium', 'high', 'xhigh', 'max'].map((v) => ({ value: v, label: v })),
-				fallback: 'high',
-				when: { key: 'EXTRACTOR', is: ['claude'] }
-			},
-			{
-				key: 'FALLBACK_BASE_URL',
-				group: 'ausweich',
-				label: 'Ausweich-KI: API-Adresse',
-				type: 'url',
-				placeholder: 'http://host:11434/v1',
-				help: 'Eine zweite, OpenAI-kompatible KI (z. B. Ollama im eigenen Netz). Sie springt nur ein, wenn der Anbieter oben sein Kontingent aufgebraucht hat, überlastet oder nicht erreichbar ist – dann bekommt sie die Fotos bzw. Texte. Leer = keine.',
-				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
-			},
-			{
-				key: 'FALLBACK_MODEL',
-				group: 'ausweich',
-				label: 'Ausweich-KI: Modell',
-				type: 'text',
-				placeholder: 'qwen2.5vl:3b',
-				help: 'Muss Bilder verstehen, wenn es auch Fotos erkennen soll.',
-				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
-			},
-			{
-				key: 'FALLBACK_API_KEY',
-				group: 'ausweich',
-				label: 'Ausweich-KI: API-Key',
-				type: 'secret',
-				help: 'Bei lokalen Modellen meist nicht nötig.',
-				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
-			},
-			{
-				key: 'FALLBACK_TIMEOUT_MIN',
-				group: 'ausweich',
-				label: 'Ausweich-KI: höchstens warten (Minuten)',
-				type: 'number',
-				fallback: '15',
-				help: 'Ohne Grafikkarte braucht ein Foto oft mehrere Minuten. So lange warten auch andere Erkennungen. Höchstens 120.',
-				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
-			}
-		]
+			'Fotos, PDFs und Webseiten liest eine KI und macht daraus Rezepte mit Zutaten und Schritten. Dafür braucht es einen API-Key eines Anbieters oder ein eigenes Modell. Ohne KI kannst du Rezepte trotzdem von Hand anlegen und bearbeiten.',
+		// eigene Liste statt einzelner Felder: AiProviders.svelte und server/ai-providers.ts
+		fields: []
 	},
 	{
 		id: 'sprachen',
