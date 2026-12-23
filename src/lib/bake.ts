@@ -52,6 +52,38 @@ export function parseHM(v: string): number | null {
 	return s >= 60 && s <= MAX_PHASE_SECONDS ? s : null;
 }
 
+/** Zeit für Handgriffe vor jeder Phase (Kneten, Formen, Vorheizen), wenn nichts anderes angegeben ist */
+export const DEFAULT_BUFFER_MIN = 10;
+
+/**
+ * Vom gewünschten Ende zurückrechnen: Vor jeder Phase liegt der Puffer, die letzte endet genau am Ziel.
+ * begins = Beginn jeder Phase, start = wann man mit den Handgriffen zur ersten Phase anfängt.
+ */
+export function planBackwards(end: number, seconds: number[], bufferSeconds: number): { start: number; begins: number[] } {
+	const begins: number[] = [];
+	let t = end;
+	for (let i = seconds.length - 1; i >= 0; i--) {
+		t -= seconds[i] * 1000;
+		begins[i] = t;
+		t -= bufferSeconds * 1000;
+	}
+	return { start: t, begins };
+}
+
+/** Datum und Uhrzeit für Eingabefelder in Ortszeit. Nur im Browser aufrufen. */
+export function toInputs(ms: number): { date: string; time: string } {
+	const d = new Date(ms);
+	const p = (n: number) => String(n).padStart(2, '0');
+	return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(d.getHours())}:${p(d.getMinutes())}` };
+}
+
+/** Eingaben (Ortszeit) → Zeitpunkt; null = unvollständig */
+export function fromInputs(date: string, time: string): number | null {
+	if (!/^\d{4}-\d\d-\d\d$/.test(date) || !/^\d\d:\d\d/.test(time)) return null;
+	const ms = new Date(`${date}T${time}`).getTime();
+	return Number.isFinite(ms) ? ms : null;
+}
+
 /** Restzeit: „4:34 h“ ab einer Stunde, sonst „34 Min.“ (aufgerundet, damit 0 erst bei Ablauf kommt) */
 export function remainingLabel(ms: number, lang: UiLang = DEFAULT_UI_LANG): string {
 	const min = Math.max(1, Math.ceil(ms / 60_000));
