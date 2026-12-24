@@ -10,6 +10,7 @@
 	import { fetchPdf, shareOrDownload } from '#lib/pdf-share.ts';
 	import { TAG_GROUPS, tagGroup } from '#lib/tags.ts';
 	import { formatClock, isRinging, remaining, startTimer, stopTimer, timerFor } from '#lib/timers.svelte.ts';
+	import BakeBar from '#lib/components/BakeBar.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Photos from '#lib/components/Photos.svelte';
 	import TechieTable from '#lib/components/TechieTable.svelte';
@@ -265,6 +266,8 @@
 <svelte:window onkeydown={onKey} />
 
 <a class="back" href={backHref} onclick={back}><Icon name="chevron-left" size={20} />{t('recipe.all')}</a>
+
+{#if data.bakes.length}<BakeBar bakes={data.bakes} recipeId={r.id} />{/if}
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Wischen ist nur eine Abkürzung – sonst Pfeiltasten oder die Links unten) -->
 <div
