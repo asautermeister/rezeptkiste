@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { msg } from '#lib/i18n/messages.ts';
 import { canRetry, enqueueImport, MAX_PASTE_CHARS, retryExtraction } from '#lib/server/jobs.ts';
 import { savePhoto } from '#lib/server/photos.ts';
-import { bakeLogCount } from '#lib/server/bakes.ts';
+import { bakeLogCount, runningBakes } from '#lib/server/bakes.ts';
 import { featureEnabled } from '#lib/server/features.ts';
 import { config } from '#lib/server/config.ts';
 import { deleteRecipe, getRecipe, missingLanguages, neighbors, setDishPhoto, setRecipeStatus } from '#lib/server/recipes.ts';
@@ -23,6 +23,8 @@ export const load: PageServerLoad = ({ params, url, locals }) => {
 		configuredLanguages: config.recipeLanguages,
 		/** eigene Backprotokoll-Einträge zu diesem Rezept */
 		baked: featureEnabled('backen') ? bakeLogCount(locals.user!.id, recipe.id) : 0,
+		/** eigene laufende Backvorgänge (auch zu anderen Rezepten) – zum Wechseln oben auf der Seite */
+		bakes: featureEnabled('backen') ? runningBakes(locals.user!.id) : [],
 		canRetry: canRetry(recipe.id, recipe.photos.length),
 		...neighbors(recipe.id, lang)
 	};
