@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { COURSES } from '#lib/course.ts';
 import { IngredientSchema, StepSchema } from '#lib/recipe.ts';
 import { enqueueTranslation } from '#lib/server/jobs.ts';
-import { getRecipe, listOrigins, saveRecipe } from '#lib/server/recipes.ts';
+import { getRecipe, hasImportVersion, listOrigins, saveRecipe } from '#lib/server/recipes.ts';
 import { config } from '#lib/server/config.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -12,7 +12,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 	const recipe = getRecipe(Number(params.id));
 	if (!recipe) error(404, msg(locals.uiLang, 'Rezept nicht gefunden'));
 	// Bearbeitet wird immer das Original; Übersetzungen entstehen danach neu
-	return { recipe, origins: listOrigins(), translated: config.recipeLanguages.some((l) => l !== recipe.original_lang) };
+	return { recipe, hasImport: hasImportVersion(recipe.id), origins: listOrigins(), translated: config.recipeLanguages.some((l) => l !== recipe.original_lang) };
 };
 
 const num = z.number().nonnegative().nullable();

@@ -1,3 +1,5 @@
+import { intlName } from '../languages.ts';
+
 /** Texte der Oberfläche auf Deutsch – Quelle der Schlüssel. Mit Zahlen/Namen: als Funktion. */
 const de = {
 	'lang.ui': 'Sprache der Oberfläche',
@@ -202,8 +204,14 @@ const de = {
 	'recipe.dishAlt': (title: string) => `Foto vom fertigen Gericht: ${title}`,
 	'recipe.langLabel': "Sprache des Rezepts",
 	'recipe.translationPending': "Übersetzung folgt",
-	'recipe.translatedFrom': (code: string) => `Automatisch übersetzt aus dem Original (${({ de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', nl: 'Niederländisch', hr: 'Kroatisch/Bosnisch/Serbisch', tr: 'Türkisch' } as Record<string, string>)[code] ?? code}).`,
+	'recipe.translatedFrom': (code: string) => `Automatisch übersetzt aus dem Original (${({ de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', nl: 'Niederländisch', hr: 'Kroatisch/Bosnisch/Serbisch', tr: 'Türkisch' } as Record<string, string>)[code] ?? intlName(code, 'de')}).`,
 	'recipe.showOriginal': "Original zeigen",
+	'import.title': "Importierte Fassung",
+	'import.intro': "So wurde das Rezept importiert. Spätere Änderungen am Rezept stehen hier nicht.",
+	'import.meta': (day: string, lang: string) => `Importiert am ${day}, Sprache: ${lang}`,
+	'import.sourceText': "Ausgangstext",
+	'import.sourceTextHint': "Der Text der Webseite oder der eingefügte Text, aus dem das Rezept gelesen wurde.",
+	'import.photos': "Fotos und PDFs der Vorlage stehen beim Rezept.",
 	'recipe.notYetIn': (l: string) => `Auf ${l} gibt es das Rezept noch nicht – die Übersetzung folgt.`,
 	'recipe.notIn': (l: string) => `Auf ${l} gibt es das Rezept nicht.`,
 	'recipe.seeingOriginal': "Du siehst das Original.",
@@ -307,7 +315,7 @@ const de = {
 	'edit.edit': "Rezept bearbeiten",
 	'edit.hidePhoto': "Foto ausblenden",
 	'edit.showOriginal': "Original anzeigen",
-	'edit.editingOriginal': (code: string) => `Du bearbeitest das Original (${({ de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', nl: 'Niederländisch', hr: 'Kroatisch/Bosnisch/Serbisch', tr: 'Türkisch' } as Record<string, string>)[code] ?? code}). Die Übersetzungen erstellt die KI nach dem Speichern neu.`,
+	'edit.editingOriginal': (code: string) => `Du bearbeitest das Original (${({ de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', nl: 'Niederländisch', hr: 'Kroatisch/Bosnisch/Serbisch', tr: 'Türkisch' } as Record<string, string>)[code] ?? intlName(code, 'de')}). Die Übersetzungen erstellt die KI nach dem Speichern neu.`,
 	'edit.reviewNotice': (original: boolean) => `Bitte mit dem ${original ? 'Original' : 'Rezept auf der Webseite'} vergleichen und Fehler korrigieren. Mit „Speichern“ gilt das Rezept als geprüft.`,
 	'edit.title': "Titel",
 	'edit.description': "Beschreibung",

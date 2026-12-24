@@ -58,7 +58,7 @@ export class MockExtractor implements RecipeExtractor {
 	async extractText(text: string, hints: ExtractorHints): Promise<ExtractionOutput> {
 		// MOCK:LANGSAM: dauert länger, als das Formular wartet (Übernahme im Hintergrund testen)
 		await new Promise((r) => setTimeout(r, /MOCK:LANGSAM/.test(text) ? 25_000 : 800));
-		// zum Testen der Fehlerfälle
+		// zum Testen der Fehlerfälle; MOCK:POLNISCH: Vorlage in einer Sprache, die die App nicht anbietet
 		if (/MOCK:KEIN-REZEPT/.test(text)) return { provider: this.name, model: 'mock', result: { script: 'print', confidence: 'low', uncertain: [], recipes: [] } };
 		if (/MOCK:FEHLER/.test(text)) throw new Error('Testfehler der Erkennung.');
 		const title = /^Titel: (.+)$/m.exec(text)?.[1] ?? 'Rezept von einer Webseite';
@@ -93,7 +93,7 @@ export class MockExtractor implements RecipeExtractor {
 						notes: null,
 						course: 'hauptgericht',
 						tags: ['Pfannengericht', 'Kohl', 'Schwein'],
-						source_lang: 'de'
+						source_lang: /MOCK:POLNISCH/.test(text) ? 'pl-PL' : 'de'
 					}
 				]
 			}

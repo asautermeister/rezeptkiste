@@ -215,6 +215,10 @@
 				{t('edit.editingOriginal', r.original_lang)}
 			</p>
 		{/if}
+		{#if data.hasImport}
+			<!-- neuer Tab: sonst wären ungespeicherte Änderungen weg -->
+			<p class="muted"><a href="/rezept/{r.id}/import" target="_blank" rel="noopener">{t('import.title')}</a></p>
+		{/if}
 		{#if r.status === 'review'}
 			<p class="notice">{t('edit.reviewNotice', !!r.photos.length || !r.source_url)}</p>
 		{/if}

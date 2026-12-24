@@ -336,7 +336,7 @@ export async function importMealieRecipe(slug: string, by: string): Promise<numb
 	const r = await getJson<MealieRecipe>(`/api/recipes/${encodeURIComponent(slug)}`);
 	const input = mealieToInput(r);
 	const id = createPendingRecipe([], by);
-	saveRecipe(id, input, { status: 'review', by, lang: 'de' });
+	saveRecipe(id, input, { status: 'review', by, lang: 'de', imported: { text: null } });
 	db().prepare('INSERT OR IGNORE INTO mealie_imports (mealie_id, recipe_id) VALUES (?, ?)').run(r.id, id);
 	if (r.image) {
 		try {

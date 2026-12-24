@@ -547,6 +547,7 @@
 				{t('home.addedBy')}
 				{#if r.created_by}<a href="/?erfasst={encodeURIComponent(r.created_by)}">{r.created_by}</a>{:else}–{/if}
 				{t('recipe.on', new Date(r.created_at + 'Z').toLocaleDateString(uiLocale()))}{#if r.updated_by && r.updated_by !== r.created_by}{t('recipe.lastEdited', r.updated_by)}{/if}
+				{#if data.hasImport}<br /><a href="/rezept/{r.id}/import">{t('import.title')}</a>{/if}
 			</span>
 			<div class="actions">
 				{#if r.dish_photo_id}

@@ -1,7 +1,8 @@
 import crypto from 'node:crypto';
 import type { UiLang } from '#lib/i18n/index.ts';
+import { sourceLang } from '#lib/languages.ts';
 import type { Ingredient } from '#lib/recipe.ts';
-import { fileProblems, MAX_FILE_BYTES, recipeFile, RecipeFileSchema, type FileProblem, type FileRecipe } from '#lib/recipe-file.ts';
+import { FILE_LANG, fileProblems, MAX_FILE_BYTES, recipeFile, RecipeFileSchema, type FileProblem, type FileRecipe } from '#lib/recipe-file.ts';
 import { TAG_VERSION } from '#lib/tags.ts';
 import { UNITS, type UnitCode } from '#lib/units.ts';
 import { config } from './config.ts';
@@ -74,7 +75,7 @@ function toIngredient(i: FileRecipe['ingredients'][number]): Ingredient {
 	const unit = i.unit ? (Object.hasOwn(UNITS, i.unit) ? (i.unit as UnitCode) : unitCode(i.unit)) : null;
 	// Einheit, die wir nicht kennen: als Notiz behalten (wie beim Mealie-Import)
 	const note = [i.unit && !unit ? i.unit : null, i.note].filter(Boolean).join(', ') || null;
-	return { group: i.group, qty: i.quantity, qty_max: i.quantity_max, unit, item: i.name, note, original: '' };
+	return { group: i.group, qty: i.quantity, qty_max: i.quantity_max, unit, item: i.name, note, original: i.original ?? '' };
 }
 
 /** Die geprüfte Datei übernehmen: alle neuen Rezepte oder keins. null = Prüfung abgelaufen */
@@ -110,7 +111,8 @@ export function importCheckedFile(token: string, person: { id: number; name: str
 				{
 					status: 'ready',
 					by: person.name,
-					lang: r.lang ?? config.recipeLanguages[0],
+					lang: r.lang ? sourceLang(r.lang) : config.recipeLanguages[0],
+					imported: { text: null },
 					tagsVersion: r.course && r.tags.length ? TAG_VERSION : undefined
 				}
 			);
@@ -128,7 +130,7 @@ export function exportRecipes() {
 			if (!r) return [];
 			return {
 				title: r.title,
-				lang: r.lang as FileRecipe['lang'],
+				lang: FILE_LANG.test(r.lang) ? r.lang : null,
 				description: r.description,
 				servings: { quantity: r.servings_qty, unit: r.servings_unit },
 				prep_min: r.prep_min,
@@ -139,7 +141,7 @@ export function exportRecipes() {
 				source_url: r.source_url,
 				course: r.course,
 				tags: r.tags,
-				ingredients: r.ingredients.map((i) => ({ group: i.group, quantity: i.qty, quantity_max: i.qty_max, unit: i.unit, name: i.item, note: i.note })),
+				ingredients: r.ingredients.map((i) => ({ group: i.group, quantity: i.qty, quantity_max: i.qty_max, unit: i.unit, name: i.item, note: i.note, original: i.original || null })),
 				steps: r.steps.map((s) => s.text),
 				notes: r.notes
 			};
@@ -170,7 +172,8 @@ export function templateFile(lang: UiLang) {
 				quantity_max: null,
 				unit,
 				name: name[n],
-				note: note?.[n] ?? null
+				note: note?.[n] ?? null,
+				original: null
 			})),
 			steps: x.steps.map((s) => s[n]),
 			notes: null

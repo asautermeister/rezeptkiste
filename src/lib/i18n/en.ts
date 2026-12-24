@@ -1,3 +1,4 @@
+import { intlName } from '../languages.ts';
 import type { Dict } from './index.ts';
 
 const en: Dict = {
@@ -203,8 +204,14 @@ const en: Dict = {
 	'recipe.dishAlt': (title: string) => `Photo of the finished dish: ${title}`,
 	'recipe.langLabel': "Recipe language",
 	'recipe.translationPending': "Translation pending",
-	'recipe.translatedFrom': (code: string) => `Automatically translated from the original (${({ de: 'German', en: 'English', fr: 'French', it: 'Italian', es: 'Spanish', nl: 'Dutch', hr: 'Croatian/Bosnian/Serbian', tr: 'Turkish' } as Record<string, string>)[code] ?? code}).`,
+	'recipe.translatedFrom': (code: string) => `Automatically translated from the original (${({ de: 'German', en: 'English', fr: 'French', it: 'Italian', es: 'Spanish', nl: 'Dutch', hr: 'Croatian/Bosnian/Serbian', tr: 'Turkish' } as Record<string, string>)[code] ?? intlName(code, 'en')}).`,
 	'recipe.showOriginal': "Show original",
+	'import.title': "Imported version",
+	'import.intro': "This is how the recipe was imported. Later changes to the recipe are not shown here.",
+	'import.meta': (day: string, lang: string) => `Imported on ${day}, language: ${lang}`,
+	'import.sourceText': "Source text",
+	'import.sourceTextHint': "The text of the web page, or the pasted text, that the recipe was read from.",
+	'import.photos': "Photos and PDFs of the source are shown with the recipe.",
 	'recipe.notYetIn': (l: string) => `This recipe isn’t available in ${l} yet – the translation is on its way.`,
 	'recipe.notIn': (l: string) => `This recipe isn’t available in ${l}.`,
 	'recipe.seeingOriginal': "You are seeing the original.",
@@ -308,7 +315,7 @@ const en: Dict = {
 	'edit.edit': "Edit recipe",
 	'edit.hidePhoto': "Hide photo",
 	'edit.showOriginal': "Show original",
-	'edit.editingOriginal': (code: string) => `You are editing the original (${({ de: 'German', en: 'English', fr: 'French', it: 'Italian', es: 'Spanish', nl: 'Dutch', hr: 'Croatian/Bosnian/Serbian', tr: 'Turkish' } as Record<string, string>)[code] ?? code}). The AI recreates the translations after saving.`,
+	'edit.editingOriginal': (code: string) => `You are editing the original (${({ de: 'German', en: 'English', fr: 'French', it: 'Italian', es: 'Spanish', nl: 'Dutch', hr: 'Croatian/Bosnian/Serbian', tr: 'Turkish' } as Record<string, string>)[code] ?? intlName(code, 'en')}). The AI recreates the translations after saving.`,
 	'edit.reviewNotice': (original: boolean) => `Please compare with the ${original ? 'original' : 'recipe on the website'} and correct mistakes. “Save” marks the recipe as reviewed.`,
 	'edit.title': "Title",
 	'edit.description': "Description",

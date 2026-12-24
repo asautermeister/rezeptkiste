@@ -14,6 +14,11 @@ Ausgeschaltetes verschwindet aus Menüs und Knöpfen, gespeicherte Daten bleiben
 Die KI liest Titel, Zutaten, Schritte, Zeiten und Kategorien aus. Danach steht das Rezept auf „zu prüfen“, bis jemand
 es mit dem Original verglichen hat.
 
+Rezepte bleiben in der Sprache der Vorlage, [Übersetzungen](einstellungen.md#rezepte-in-mehreren-sprachen) kommen getrennt
+dazu. Unten beim Rezept zeigt **Importierte Fassung**, wie es ursprünglich hereinkam, auch wenn es danach bearbeitet
+wurde. Bei Webseiten und eingefügtem Text ist der Ausgangstext dabei. Bei Rezepten, die schon vor dieser Funktion geprüft
+waren, gibt es das nicht.
+
 ## Backen
 
 Bei Rezepten mit Zeitangaben in den Schritten gibt es den Knopf **🍞 Backen**. Jeder Schritt mit einer Zeit

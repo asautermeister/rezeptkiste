@@ -32,14 +32,35 @@ export function normalizeLang(v: string | null | undefined): LangCode | null {
 	return isLang(mapped) ? mapped : null;
 }
 
+/**
+ * Sprache eines importierten Rezepts, wie die KI sie nennt. Auch Sprachen außerhalb der Liste bleiben
+ * erhalten („pl“, „pt-BR“ → „pt“), damit das Original seine Sprache behält.
+ */
+export function sourceLang(v: string | null | undefined): string {
+	const c = (v ?? '').trim();
+	const code = /^([a-z]{2,3})(?:[-_]|$)/i.exec(c)?.[1];
+	if (!code) return normalizeLang(c) ?? (c || 'de');
+	const short = new Intl.Locale(code).language; // „eng“ → „en“
+	return (short.length === 2 ? normalizeLang(short) : null) ?? short;
+}
+
 /** „de,en“ → ['de', 'en']; Unbekanntes fällt weg, leer → Standard. */
 export function parseLanguages(v: string | null | undefined): LangCode[] {
 	const list = [...new Set((v ?? '').split(',').map((x) => x.trim().toLowerCase()))].filter(isLang);
 	return list.length ? list : [...DEFAULT_LANGUAGES];
 }
 
+/** Name einer Sprache außerhalb der Liste, z. B. „pl“ → „Polnisch“; was kein Sprachcode ist, bleibt, wie es ist */
+export function intlName(code: string, inLang: string): string {
+	try {
+		return new Intl.DisplayNames([inLang], { type: 'language' }).of(code) ?? code;
+	} catch {
+		return code;
+	}
+}
+
 /** Name der Sprache in ihr selbst („English“) – für die Auswahl. Unbekannte Codes bleiben, wie sie sind. */
-export const langLabel = (code: string) => LANGUAGES.find((l) => l.code === code)?.label ?? code;
+export const langLabel = (code: string) => LANGUAGES.find((l) => l.code === code)?.label ?? intlName(code, code).replace(/^./, (c) => c.toUpperCase());
 
 /** Name auf Deutsch („Englisch“) – für Texte wie „übersetzt aus dem Englischen“. */
 export const langNameDe = (code: string) => LANGUAGES.find((l) => l.code === code)?.de ?? code;
