@@ -49,7 +49,7 @@ Jede lässt sich in der Verwaltung ein- und ausschalten. Mehr dazu unter [Funkti
 | 📥 **Mealie-Import** | vorhandene Rezepte aus [Mealie](https://mealie.io) übernehmen | aus |
 | 📄 **JSON-Datei** | viele Rezepte auf einmal [importieren und exportieren](docs/rezepte-json.md) | aus |
 | 💾 **Nächtliches Backup** | die App [sichert selbst](docs/backup.md), ohne zweiten Container | aus |
-| 🔌 **Schnittstelle** | andere Programme lesen mit, Grundgerüst für [Home Assistant](docs/schnittstelle.md) | aus |
+| 🔌 **Schnittstelle** | andere Programme lesen Wochenplan, Einkaufsliste und Backvorgänge, z. B. [Home Assistant](docs/schnittstelle.md) | aus |
 
 ## Ausprobieren
 

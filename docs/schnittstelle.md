@@ -3,13 +3,13 @@
 [← Zurück zur Übersicht](../README.md)
 
 Über `/api/v1/` können andere Programme aus der Rezeptkiste lesen. Gedacht ist sie vor allem für Home Assistant.
-**Stand jetzt ist nur das Grundgerüst da:** Zugriffstokens und eine Adresse mit den Grunddaten. Wochenplan,
-Backvorgänge und Einkaufsliste folgen, danach eine eigene Integration für Home Assistant.
+Eine eigene Integration für Home Assistant ist geplant, bis dahin geht es mit der [REST-Integration](#home-assistant).
 
 ## Einschalten
 
 1. *Verwaltung → Funktionen → Schnittstelle für andere Programme* einschalten (oder `FEATURE_API=1`)
-2. Unter *Verwaltung → Schnittstelle* ein Token anlegen, am besten eins pro Programm. Es wird nur einmal angezeigt.
+2. Unter *Verwaltung → Schnittstelle* ein Token anlegen, am besten eins pro Programm. Für Home Assistant genügt
+   also eins mit allen Bereichen, die es anzeigen soll. Es wird nur einmal angezeigt.
 
 Für jedes Token legst du fest, was es lesen darf: Wochenplan, neueste Einkaufsliste, laufende Backvorgänge. Bei den
 Backvorgängen sind es die **aller Personen, mit Namen**. In der App selbst sieht weiterhin jede Person nur die eigenen.
@@ -26,6 +26,11 @@ curl -H "Authorization: Bearer rezeptkiste_…" https://rezepte.example.org/api/
 | Adresse | Inhalt |
 |---|---|
 | `GET /api/v1/info` | feste Kennung der Installation, Version der App und der Schnittstelle, freigegebene Bereiche, eingeschaltete Funktionen |
+| `GET /api/v1/wochenplan?von=…&bis=…` | Wochenplan, höchstens 92 Tage. Ohne Angabe heute und die 6 Tage danach |
+| `GET /api/v1/timer` | laufende Backphasen aller Personen, die früheste zuerst |
+| `GET /api/v1/einkaufsliste` | die neueste Einkaufsliste mit allen Einträgen |
+
+### Grunddaten
 
 ```json
 {
@@ -39,6 +44,88 @@ curl -H "Authorization: Bearer rezeptkiste_…" https://rezepte.example.org/api/
 }
 ```
 
+### Wochenplan
+
+Jeder Tag des Zeitraums steht in `days`, auch wenn nichts geplant ist. Ohne `von` ist der erste Eintrag also heute, und zwar
+in der Zeitzone des Servers (Variable `TZ`, im Container meist UTC). Titel kommen in der ersten Rezeptsprache der
+Installation. `servings` ist die geplante Menge, sonst die aus dem Rezept.
+
+```json
+{
+  "now": "2026-12-23T17:20:00.000Z",
+  "from": "2026-12-23",
+  "to": "2026-12-29",
+  "days": [
+    {
+      "date": "2026-12-23",
+      "entries": [
+        {
+          "id": 12,
+          "recipe": { "id": 41, "title": "Linsen mit Spätzle", "url": "https://rezepte.example.org/rezept/41" },
+          "course": "hauptgericht",
+          "servings": 4,
+          "servings_unit": "Portionen",
+          "prep_min": 25,
+          "cook_min": 40,
+          "rest_min": null
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Timer
+
+Bisher nur Backphasen (`kind` ist `bake`), Koch-Timer sollen folgen. Zu jedem Backvorgang gibt es die gerade laufende
+Phase. Ist sie abgelaufen, bleibt sie stehen, bis jemand in der App weiterschaltet: Vergleiche also `ends_at` mit
+`now`. Wird die Restzeit geändert, ändert sich `ends_at`, die `id` bleibt. Ist das Rezept gelöscht, sind `id` und `url` darin
+`null`. Backvorgänge gesperrter Personen fehlen.
+
+```json
+{
+  "now": "2026-12-23T17:20:00.000Z",
+  "timers": [
+    {
+      "id": "bake-12-1",
+      "kind": "bake",
+      "label": "Stückgare",
+      "person": "Anna",
+      "recipe": { "id": 7, "title": "Bauernbrot", "url": "https://rezepte.example.org/rezept/7" },
+      "phase": 2,
+      "phases": 3,
+      "next": "Backen",
+      "started_at": "2026-12-23T17:05:00.000Z",
+      "ends_at": "2026-12-23T18:05:00.000Z"
+    }
+  ]
+}
+```
+
+### Einkaufsliste
+
+Gibt es noch keine Liste, ist `list` gleich `null`. Abhaken geht nur in der App.
+
+```json
+{
+  "now": "2026-12-23T17:20:00.000Z",
+  "list": {
+    "id": 3,
+    "title": "Einkauf",
+    "url": "https://rezepte.example.org/einkaufsliste/3",
+    "from": "2026-12-23",
+    "to": "2026-12-29",
+    "created_at": "2026-12-23T08:12:00.000Z",
+    "total": 2,
+    "open": 1,
+    "entries": [
+      { "id": 31, "text": "500 g Linsen", "note": null, "done": false },
+      { "id": 32, "text": "Spätzle", "note": null, "done": true }
+    ]
+  }
+}
+```
+
 Neue Felder können jederzeit dazukommen. Alles andere bekommt eine neue Fassung unter `/api/v2/`.
 
 ## Fehler
@@ -47,11 +134,50 @@ Fehler kommen immer als JSON, z. B. `{ "error": { "code": "unauthorized", "messa
 
 | Status | Bedeutung |
 |---|---|
+| `400` | Zeitraum ungültig oder länger als 92 Tage |
 | `401` | Token fehlt, ist falsch oder widerrufen |
 | `403` | das Token darf diesen Bereich nicht lesen |
 | `404` | Schnittstelle oder Funktion ausgeschaltet, oder Adresse unbekannt |
 | `405` | nur Lesen ist erlaubt (`GET`) |
 | `429` | mehr als 120 Anfragen pro Minute mit einem Token, oder zu viele falsche Tokens (15 Minuten warten) |
+
+## Home Assistant
+
+Mit der eingebauten [REST-Integration](https://www.home-assistant.io/integrations/rest/), noch nicht an einem echten
+Home Assistant getestet. In die `secrets.yaml`:
+
+```yaml
+rezeptkiste_token: "Bearer rezeptkiste_…"
+```
+
+In die `configuration.yaml`, mit deiner Adresse:
+
+```yaml
+rest:
+  - resource: https://rezepte.example.org/api/v1/wochenplan
+    headers:
+      Authorization: !secret rezeptkiste_token
+    scan_interval: 900
+    sensor:
+      - name: Heute geplant
+        value_template: "{{ value_json.days[0].entries | map(attribute='recipe.title') | join(', ') | truncate(250) or 'nichts' }}"
+  - resource: https://rezepte.example.org/api/v1/timer
+    headers:
+      Authorization: !secret rezeptkiste_token
+    scan_interval: 30
+    sensor:
+      - name: Backphase
+        value_template: "{{ value_json.timers | map(attribute='label') | first | default('keine') }}"
+        json_attributes:
+          - timers
+  - resource: https://rezepte.example.org/api/v1/einkaufsliste
+    headers:
+      Authorization: !secret rezeptkiste_token
+    scan_interval: 300
+    sensor:
+      - name: Offene Einkäufe
+        value_template: "{{ value_json.list.open if value_json.list else 0 }}"
+```
 
 ## Sicherheit
 

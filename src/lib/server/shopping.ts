@@ -67,6 +67,12 @@ export function getShoppingList(id: number): (ShoppingListInfo & { items: Shoppi
 	return { ...list, items };
 }
 
+/** Die zuletzt angelegte Liste – für die Schnittstelle */
+export function latestShoppingList() {
+	const last = db().prepare('SELECT id FROM shopping_lists ORDER BY created_at DESC, id DESC LIMIT 1').get() as { id: number } | undefined;
+	return last ? getShoppingList(last.id) : null;
+}
+
 export function setItemDone(listId: number, itemId: number, done: boolean) {
 	db().prepare('UPDATE shopping_items SET done = ? WHERE id = ? AND list_id = ?').run(done ? 1 : 0, itemId, listId);
 }
