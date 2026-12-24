@@ -1,6 +1,6 @@
 /**
  * Backvorgänge: Wer ein Rezept „backen“ startet, bekommt einen Ablauf aus Phasen mit Countdown.
- * Jeder sieht nur die eigenen. Abgeschlossene Backvorgänge werden gelöscht oder als Backprotokoll
+ * In der App sieht jeder nur die eigenen; die Schnittstelle liefert laufende Phasen aller Personen (api-data.ts). Abgeschlossene Backvorgänge werden gelöscht oder als Backprotokoll
  * aufgehoben. Zeiten sind Millisekunden (Date.now()), damit der Browser einfach rechnen kann.
  */
 import { db } from './db.ts';

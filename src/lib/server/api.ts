@@ -19,7 +19,10 @@ const MAX_NAME = 60;
  * eine neue Adresse ist damit erst erreichbar, wenn jemand ihren Bereich festgelegt hat.
  */
 const ROUTES: Record<string, ApiScope | null> = {
-	'/api/v1/info': null
+	'/api/v1/info': null,
+	'/api/v1/wochenplan': 'wochenplan',
+	'/api/v1/timer': 'backen',
+	'/api/v1/einkaufsliste': 'einkaufsliste'
 };
 
 /** Anfragen je Token und Minute */
@@ -93,7 +96,7 @@ function findToken(header: string | null): { id: number; scopes: ApiScope[] } | 
 	return row ? { id: row.id, scopes: parseScopes(row.scopes) } : null;
 }
 
-const errorResponse = (status: number, code: string, message: string, headers: Record<string, string> = {}) =>
+export const errorResponse = (status: number, code: string, message: string, headers: Record<string, string> = {}) =>
 	Response.json({ error: { code, message } }, { status, headers });
 
 // Bremse für falsche Tokens je IP. Ein gültiges Token kommt trotzdem durch: Hinter einem Proxy
