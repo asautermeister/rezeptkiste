@@ -5,7 +5,7 @@
 import { addDays, isDay, today } from '#lib/plan.ts';
 import { config } from './config.ts';
 import { db } from './db.ts';
-import { contentOn } from './recipes.ts';
+import { contentOn, drawDish, type drawOptions } from './recipes.ts';
 import { latestShoppingList } from './shopping.ts';
 
 export const MAX_DAYS = 92;
@@ -111,4 +111,10 @@ export function shoppingList(origin: string) {
 			entries: l.items.map((i) => ({ id: i.id, text: i.text, note: i.note, done: i.done === 1 }))
 		}
 	);
+}
+
+/** Ein zufälliges Hauptgericht; `count` = wie viele zum Filter passen, `recipe` null = keins */
+export function suggestion(opts: ReturnType<typeof drawOptions>, origin: string) {
+	const { pool, winner } = drawDish({ ...opts, lang: config.recipeLanguages[0] });
+	return { count: pool.length, recipe: winner && recipeRef(winner.id, winner.title, origin), minutes: winner?.minutes ?? null };
 }

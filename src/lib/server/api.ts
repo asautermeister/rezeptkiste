@@ -22,7 +22,9 @@ const ROUTES: Record<string, ApiScope | null> = {
 	'/api/v1/info': null,
 	'/api/v1/wochenplan': 'wochenplan',
 	'/api/v1/timer': 'backen',
-	'/api/v1/einkaufsliste': 'einkaufsliste'
+	'/api/v1/einkaufsliste': 'einkaufsliste',
+	'/api/v1/vorschlag': 'wuerfeln',
+	'/api/v1/status': 'status'
 };
 
 /** Anfragen je Token und Minute */
@@ -148,8 +150,8 @@ function deny(event: RequestEvent): Response | null {
 	if (!Object.hasOwn(ROUTES, route)) return errorResponse(404, 'not_found', 'Not found');
 	const scope = ROUTES[route];
 	if (scope && !found.scopes.includes(scope)) return errorResponse(403, 'forbidden', `This token has no access to "${scope}"`);
-	// Bereiche heißen wie die Funktionen: Was ausgeschaltet ist, gibt es auch hier nicht
-	if (scope && !featureEnabled(scope)) return errorResponse(404, 'not_found', 'Not found');
+	// Bereiche heißen wie die Funktionen (bis auf „status“): Was ausgeschaltet ist, gibt es auch hier nicht
+	if (scope && scope !== 'status' && !featureEnabled(scope)) return errorResponse(404, 'not_found', 'Not found');
 	event.locals.apiScopes = found.scopes;
 	// „zuletzt benutzt“ höchstens alle 10 Minuten schreiben
 	db()

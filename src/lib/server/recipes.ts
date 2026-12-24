@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { COURSES, type Course } from '#lib/course.ts';
 import { canonicalTags, TAG_GROUPS, tagGroup, TAG_VERSION } from '#lib/tags.ts';
 import { isLang } from '#lib/languages.ts';
@@ -582,6 +583,23 @@ export function diceCandidates(opts: { vegetarian?: boolean; quick?: boolean; la
 	}
 	if (opts.quick) where.push(QUICK);
 	return db().prepare(`${cardSelect(opts.lang)} AND ${where.join(' AND ')}`).all() as DiceCard[];
+}
+
+/** Filter aus der Adresse: ?veg=1 vegetarisch, ?schnell=1 höchstens 30 Min., ?ohne=1,2,3 kürzlich gezogene */
+export const drawOptions = (q: URLSearchParams) => ({
+	vegetarian: q.get('veg') === '1',
+	quick: q.get('schnell') === '1',
+	recent: (q.get('ohne') ?? '').split(',').map(Number).filter(Number.isInteger)
+});
+
+/** Zufällig ein Hauptgericht ziehen; kürzlich gezogene zählen nur, solange noch etwas übrig bleibt. */
+export function drawDish(opts: ReturnType<typeof drawOptions> & { lang?: string | null }): { pool: DiceCard[]; winner: DiceCard | null } {
+	const pool = diceCandidates(opts);
+	if (!pool.length) return { pool, winner: null };
+	const recent = new Set(opts.recent);
+	const fresh = pool.filter((r) => !recent.has(r.id));
+	const choices = fresh.length ? fresh : pool;
+	return { pool, winner: choices[randomInt(choices.length)] };
 }
 
 /** Ein paar beliebige Rezepte als Füllung für die Würfel-Animation. */

@@ -28,10 +28,31 @@ const schemaMismatch = () => {
 	return s.current === s.latest ? null : s;
 };
 
+/** Offene Probleme, wie sie an der Übersicht stehen */
+const problemCount = () =>
+	failedCount() + (mealieError() ? 1 : 0) + (proxyWithoutAddressHeader() ? 1 : 0) + (nightlyError() ? 1 : 0) + (schemaMismatch() ? 1 : 0);
+
+/** Für die Schnittstelle: nur Zahlen und Zeiten, keine Titel, Fehlertexte oder Pfade */
+export function statusSummary() {
+	const count = (status: string) => (db().prepare('SELECT COUNT(*) AS n FROM recipes WHERE status = ?').get(status) as { n: number }).n;
+	const nightly = featureEnabled('nachtbackup');
+	const review = count('review');
+	return {
+		problems: problemCount(),
+		recipes: { total: count('ready') + review, review, failed: failedCount() },
+		backup: {
+			nightly,
+			last_at: nightly ? (nightlyCopies()[0]?.at ?? null) : null,
+			failed: !!nightlyError(),
+			last_download_at: getSetting('last_backup_download') ?? null
+		}
+	};
+}
+
 /** Zahlen für die Navigation: Fehler an der Übersicht, offene Aufgaben an „Daten & Backup“ und „Sprachen“ */
 export function adminBadges() {
 	return {
-		problems: failedCount() + (mealieError() ? 1 : 0) + (proxyWithoutAddressHeader() ? 1 : 0) + (nightlyError() ? 1 : 0) + (schemaMismatch() ? 1 : 0),
+		problems: problemCount(),
 		classify: countToClassify(),
 		translate: recipesToTranslate().length
 	};

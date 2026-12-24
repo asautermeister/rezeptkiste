@@ -11,7 +11,8 @@ Eine eigene Integration für Home Assistant ist geplant, bis dahin geht es mit d
 2. Unter *Verwaltung → Schnittstelle* ein Token anlegen, am besten eins pro Programm. Für Home Assistant genügt
    also eins mit allen Bereichen, die es anzeigen soll. Es wird nur einmal angezeigt.
 
-Für jedes Token legst du fest, was es lesen darf: Wochenplan, neueste Einkaufsliste, laufende Backvorgänge. Bei den
+Für jedes Token legst du fest, was es lesen darf: Wochenplan, neueste Einkaufsliste, laufende Backvorgänge,
+Rezeptvorschlag und Status. Bei den
 Backvorgängen sind es die **aller Personen, mit Namen**. In der App selbst sieht weiterhin jede Person nur die eigenen.
 Die Bereiche lassen sich nachträglich nicht ändern; dafür legst du ein neues Token an.
 
@@ -29,6 +30,8 @@ curl -H "Authorization: Bearer rezeptkiste_…" https://rezepte.example.org/api/
 | `GET /api/v1/wochenplan?von=…&bis=…` | Wochenplan, höchstens 92 Tage. Ohne Angabe heute und die 6 Tage danach |
 | `GET /api/v1/timer` | laufende Backphasen aller Personen, die früheste zuerst |
 | `GET /api/v1/einkaufsliste` | die neueste Einkaufsliste mit allen Einträgen |
+| `GET /api/v1/vorschlag?veg=1&schnell=1` | ein zufälliges Hauptgericht, bei jedem Abruf neu |
+| `GET /api/v1/status` | offene Probleme, letztes Backup, Zahl der Rezepte |
 
 ### Grunddaten
 
@@ -40,7 +43,7 @@ curl -H "Authorization: Bearer rezeptkiste_…" https://rezepte.example.org/api/
   "api_version": 1,
   "now": "2026-12-23T17:20:00.000Z",
   "scopes": ["wochenplan", "backen"],
-  "features": { "backen": true, "wochenplan": true, "einkaufsliste": false }
+  "features": { "backen": true, "wochenplan": true, "einkaufsliste": false, "wuerfeln": true }
 }
 ```
 
@@ -126,6 +129,45 @@ Gibt es noch keine Liste, ist `list` gleich `null`. Abhaken geht nur in der App.
 }
 ```
 
+### Rezeptvorschlag
+
+„Was koche ich heute?“ wie in der App, dafür muss *Würfeln* eingeschaltet sein. Alle Filter sind freiwillig: `veg=1` nur
+vegetarisch, `schnell=1` höchstens 30 Minuten, `ohne=41,7` lässt diese Rezepte aus, solange es andere gibt. `count` ist die
+Zahl der passenden Rezepte. Passt keins, ist `recipe` gleich `null`.
+
+```json
+{
+  "now": "2026-12-23T17:20:00.000Z",
+  "count": 23,
+  "recipe": { "id": 41, "title": "Linsen mit Spätzle", "url": "https://rezepte.example.org/rezept/41" },
+  "minutes": 65
+}
+```
+
+### Status
+
+Nur Zahlen und Zeiten. Was genau nicht stimmt, steht unter *Verwaltung → Übersicht*. `problems` ist dieselbe Zahl wie dort in
+der Navigation, `review` zählt noch ungeprüfte Rezepte, `failed` fehlgeschlagene Erkennungen.
+
+`last_at` kennt nur das [nächtliche Backup in der App](backup.md). Sichert stattdessen der Container `backup`, ist `nightly`
+gleich `false` und `last_at` gleich `null`: Dessen Ordner sieht die App nicht. `last_download_at` ist das zuletzt von Hand
+heruntergeladene Backup.
+
+```json
+{
+  "now": "2026-12-23T17:20:00.000Z",
+  "version": "1.6.5",
+  "problems": 0,
+  "recipes": { "total": 182, "review": 3, "failed": 0 },
+  "backup": {
+    "nightly": true,
+    "last_at": "2026-12-23T03:30:04.000Z",
+    "failed": false,
+    "last_download_at": null
+  }
+}
+```
+
 Neue Felder können jederzeit dazukommen. Alles andere bekommt eine neue Fassung unter `/api/v2/`.
 
 ## Fehler
@@ -177,7 +219,29 @@ rest:
     sensor:
       - name: Offene Einkäufe
         value_template: "{{ value_json.list.open if value_json.list else 0 }}"
+  - resource: https://rezepte.example.org/api/v1/vorschlag
+    headers:
+      Authorization: !secret rezeptkiste_token
+    scan_interval: 86400
+    sensor:
+      - name: Rezeptvorschlag
+        value_template: "{{ value_json.recipe.title | truncate(250) if value_json.recipe else 'nichts gefunden' }}"
+        json_attributes:
+          - recipe
+          - minutes
+  - resource: https://rezepte.example.org/api/v1/status
+    headers:
+      Authorization: !secret rezeptkiste_token
+    scan_interval: 1800
+    sensor:
+      - name: Rezeptkiste Probleme
+        value_template: "{{ value_json.problems }}"
+        json_attributes:
+          - recipes
+          - backup
 ```
+
+Einen neuen Vorschlag holt ein Knopf mit der Aktion `homeassistant.update_entity` auf den Sensor *Rezeptvorschlag*.
 
 ## Sicherheit
 
