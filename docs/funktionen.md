@@ -80,6 +80,12 @@ Rezepte in einem festen Format importieren und exportieren, mit Vorlage und Prü
 Die App sichert Datenbank und neue Fotos einmal am Tag selbst, ohne zweiten Container:
 [Backup und Wiederherstellen](backup.md).
 
+## Schnittstelle für andere Programme
+
+Anfangs aus. Eingeschaltet legt ein Admin unter *Verwaltung → Schnittstelle* Zugriffstokens an, mit denen andere
+Programme lesen dürfen. Bisher gibt es nur die Grunddaten. Wochenplan, Backvorgänge und Einkaufsliste für
+Home Assistant sind geplant. Mehr dazu: [Schnittstelle](schnittstelle.md).
+
 ## Kategorien
 
 Kategorien kommen aus einer festen Liste in Gruppen – Ernährung, Küche, Hauptzutat, Art & Zubereitung,

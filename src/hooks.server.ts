@@ -11,6 +11,7 @@ import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
 import { safeMode } from '#lib/server/settings.ts';
 import { config } from '#lib/server/config.ts';
 import { featureOfPath } from '#lib/features.ts';
+import { handleApi } from '#lib/server/api.ts';
 import { featureEnabled } from '#lib/server/features.ts';
 import { needsSetup, setupCode } from '#lib/server/setup.ts';
 import { isUiLang } from '#lib/i18n/index.ts';
@@ -46,6 +47,20 @@ const lastTouch = new Map<number, number>();
 
 export const handle: Handle = async ({ event, resolve }) => {
 	noteProxyHeaders(event.request.headers);
+	// Wie SvelteKit bei der Routenwahl dekodieren – sonst kommt z. B. /%76erwaltung an den Prüfungen unten vorbei
+	let path: string;
+	try {
+		path = event.url.pathname.split('%25').map(decodeURI).join('%25');
+	} catch {
+		return new Response('Ungültige Adresse', { status: 400 });
+	}
+	// Schnittstelle: eigener Zugang per Token. Cookies zählen dort nicht, und es gibt keine Umleitung zur Anmeldung
+	if (path === '/api' || path.startsWith('/api/')) {
+		event.locals.user = null;
+		event.locals.uiLang = config.uiLanguage;
+		return handleApi(event, () => resolve(event));
+	}
+
 	const session = readSessionToken(event.cookies.get(SESSION_COOKIE));
 	let account: Account | undefined;
 	if (session?.pid) {
@@ -86,13 +101,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		touchLastSeen(account.id);
 	}
 
-	// Wie SvelteKit bei der Routenwahl dekodieren – sonst kommt z. B. /%76erwaltung an den Prüfungen unten vorbei
-	let path: string;
-	try {
-		path = event.url.pathname.split('%25').map(decodeURI).join('%25');
-	} catch {
-		return new Response('Ungültige Adresse', { status: 400 });
-	}
 	// Frische Installation: alles führt zur Einrichtung des ersten Admins – auch die Anmeldung,
 	// sonst ließe sich über das gemeinsame Passwort oder PocketID vorher ein Konto anlegen.
 	const setup = needsSetup();

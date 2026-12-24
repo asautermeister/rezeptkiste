@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import Database from 'better-sqlite3';
 import { config } from './config.ts';
+import { activeTokenHashes, installationId } from './api.ts';
 import { closeDb, db, SCHEMA_VERSION } from './db.ts';
 import { jobsBusy } from './jobs.ts';
 import { oidcOnly } from './oidc.ts';
@@ -199,7 +200,8 @@ function checkDb(file: string) {
 			(version >= 11 && !hasTable(d, 'bakes')) ||
 			(version >= 12 && !hasColumn(d, 'persons', 'ui_lang')) ||
 			(version >= 13 && !hasTable(d, 'plan_entries')) ||
-			(version >= 14 && !hasTable(d, 'shopping_lists'))
+			(version >= 14 && !hasTable(d, 'shopping_lists')) ||
+			(version >= 15 && !hasTable(d, 'api_tokens'))
 		) {
 			throw new BackupError('Das Backup stammt aus einer anderen Variante der Rezeptkiste und passt nicht zu dieser Datenbank-Version.');
 		}
@@ -288,6 +290,8 @@ export async function restoreUpload(id: string) {
 		const before = path.join(work(), `vorher-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
 		for (const f of fs.readdirSync(WORK())) if (f.startsWith('vorher-')) fs.rmSync(path.join(WORK(), f), { force: true });
 		const oldMax = sessionMax(db());
+		const oldTokens = activeTokenHashes();
+		const oldInstallation = installationId();
 		closeDb();
 		fs.renameSync(live, before);
 		for (const ext of ['-wal', '-shm']) fs.rmSync(live + ext, { force: true });
@@ -297,6 +301,10 @@ export async function restoreUpload(id: string) {
 			// Alte Sitzungen und Einladungen aus dem Backup dürfen nicht wieder gültig werden
 			d.prepare('UPDATE persons SET session_version = ?').run(Math.max(oldMax, sessionMax(d)) + 1);
 			d.prepare(`UPDATE invites SET revoked_at = datetime('now') WHERE used_at IS NULL AND revoked_at IS NULL`).run();
+			// Backups vor Datenbank-Version 15 haben noch keine Kennung – dann bleibt die dieses Servers
+			if (info.version < 15) d.prepare(`UPDATE settings SET value = ? WHERE key = 'installation_id'`).run(oldInstallation);
+			// Zugriffstokens: Nur was bis eben galt, gilt weiter – inzwischen widerrufene kommen nicht zurück
+			d.prepare('DELETE FROM api_tokens WHERE hash NOT IN (SELECT value FROM json_each(?))').run(JSON.stringify(oldTokens));
 			d.prepare(`UPDATE jobs SET status = 'error', error = 'Durch Backup ersetzt', finished_at = datetime('now') WHERE status IN ('queued', 'running')`).run();
 		} catch (err) {
 			// Zurück zum alten Stand

@@ -49,6 +49,7 @@ Jede lässt sich in der Verwaltung ein- und ausschalten. Mehr dazu unter [Funkti
 | 📥 **Mealie-Import** | vorhandene Rezepte aus [Mealie](https://mealie.io) übernehmen | aus |
 | 📄 **JSON-Datei** | viele Rezepte auf einmal [importieren und exportieren](docs/rezepte-json.md) | aus |
 | 💾 **Nächtliches Backup** | die App [sichert selbst](docs/backup.md), ohne zweiten Container | aus |
+| 🔌 **Schnittstelle** | andere Programme lesen mit, Grundgerüst für [Home Assistant](docs/schnittstelle.md) | aus |
 
 ## Ausprobieren
 
@@ -126,6 +127,7 @@ nimmt einen anderen Anbieter oder ein eigenes Modell, z. B. mit Ollama:
 | [Einstellungen, KI und Sprachen](docs/einstellungen.md) | KI-Anbieter, Reihenfolge und Kosten, Übersetzungen, Aussperr-Notausgang |
 | [Konten und Anmeldung](docs/konten.md) | Einladen, Passwort vergessen, PocketID |
 | [Funktionen im Detail](docs/funktionen.md) | Backen, Wochenplan, öffentliche Seite, Mealie, Kategorien |
+| [Schnittstelle](docs/schnittstelle.md) | Zugriffstokens, Adressen, Fehler |
 | [Backup](docs/backup.md) | herunterladen, nächtlich sichern, wiederherstellen |
 | [Konzept](KONZEPT.md) | Entscheidungen und Hintergründe |
 

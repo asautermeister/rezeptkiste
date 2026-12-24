@@ -96,6 +96,8 @@ export function rateLimiter(max: number) {
 			if (!a || a.until < now) {
 				// abgelaufene Einträge gelegentlich wegräumen, damit die Liste nicht wächst
 				if (attempts.size > 10_000) for (const [k, v] of attempts) if (v.until < now) attempts.delete(k);
+				// Feste Obergrenze: Wer mit sehr vielen Adressen kommt, soll nicht den Speicher füllen
+				if (attempts.size > 50_000) attempts.delete(attempts.keys().next().value!);
 				attempts.set(key, { count: 1, until: now + 15 * 60_000 });
 			} else a.count++;
 		},
