@@ -4,12 +4,15 @@
  */
 import { z } from 'zod';
 import { COURSES } from './course.ts';
-import { LANGUAGES, type LangCode } from './languages.ts';
 
 export const RECIPE_FILE_FORMAT = 'rezeptkiste/rezepte';
-export const RECIPE_FILE_VERSION = 1;
+/** 2: Wortlaut der Zutaten (`original`) und jede Sprache als `lang`. Dateien der Version 1 gehen weiter. */
+export const RECIPE_FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 export const MAX_FILE_RECIPES = 5000;
+
+/** Sprachcode wie „de“ – auch Sprachen, die die App nicht anbietet */
+export const FILE_LANG = /^[a-z]{2,3}$/;
 
 const text = z.string().trim().max(20_000);
 const optional = text.nullish().transform((v) => v || null);
@@ -26,13 +29,15 @@ export const FileIngredientSchema = z.strictObject({
 	/** Einheiten-Code aus units.ts; Unbekanntes landet als Notiz an der Zutat */
 	unit: short,
 	name: z.string().trim().min(1).max(300),
-	note: short
+	note: short,
+	/** ab Version 2: Wortlaut der Zeile in der Vorlage, z. B. „½ Pfd. Butter“ */
+	original: optional
 });
 
 export const FileRecipeSchema = z.strictObject({
 	title: z.string().trim().min(1).max(300),
 	/** Sprache der Texte; ohne Angabe die erste eingestellte Rezeptsprache */
-	lang: z.enum(LANGUAGES.map((l) => l.code) as [LangCode, ...LangCode[]]).nullish().transform((v) => v ?? null),
+	lang: z.string().regex(FILE_LANG).nullish().transform((v) => v ?? null),
 	description: optional,
 	servings: z
 		.strictObject({ quantity: amount, unit: short })
@@ -63,7 +68,7 @@ export type FileRecipe = z.output<typeof FileRecipeSchema>;
 
 export const RecipeFileSchema = z.strictObject({
 	format: z.literal(RECIPE_FILE_FORMAT),
-	version: z.literal(RECIPE_FILE_VERSION),
+	version: z.union([z.literal(1), z.literal(RECIPE_FILE_VERSION)]),
 	recipes: z.array(FileRecipeSchema).min(1).max(MAX_FILE_RECIPES)
 });
 

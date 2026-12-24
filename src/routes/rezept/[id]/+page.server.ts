@@ -5,19 +5,19 @@ import { savePhoto } from '#lib/server/photos.ts';
 import { bakeLogCount, runningBakes } from '#lib/server/bakes.ts';
 import { featureEnabled } from '#lib/server/features.ts';
 import { config } from '#lib/server/config.ts';
-import { deleteRecipe, getRecipe, missingLanguages, neighbors, setDishPhoto, setRecipeStatus } from '#lib/server/recipes.ts';
-import { isLang } from '#lib/languages.ts';
+import { deleteRecipe, getRecipe, hasImportVersion, missingLanguages, neighbors, setDishPhoto, setRecipeStatus, viewLang } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, url, locals }) => {
 	// ?sprache=en schaltet nur diese Ansicht um; sonst die Sprache der Person
 	const asked = url.searchParams.get('sprache');
-	const lang = isLang(asked) ? asked : locals.user!.lang;
+	const lang = viewLang(Number(params.id), asked, locals.user!.lang);
 	const recipe = getRecipe(Number(params.id), lang);
 	if (!recipe) error(404, msg(locals.uiLang, 'Rezept nicht gefunden'));
 	return {
 		recipe,
-		wanted: lang,
+		wanted: lang ?? recipe.lang,
+		hasImport: hasImportVersion(recipe.id),
 		/** eingestellt, aber für dieses Rezept noch nicht (aktuell) übersetzt */
 		pendingLanguages: missingLanguages(recipe.id),
 		configuredLanguages: config.recipeLanguages,
@@ -26,7 +26,7 @@ export const load: PageServerLoad = ({ params, url, locals }) => {
 		/** eigene laufende Backvorgänge (auch zu anderen Rezepten) – zum Wechseln oben auf der Seite */
 		bakes: featureEnabled('backen') ? runningBakes(locals.user!.id) : [],
 		canRetry: canRetry(recipe.id, recipe.photos.length),
-		...neighbors(recipe.id, lang)
+		...neighbors(recipe.id, lang ?? locals.user!.lang)
 	};
 };
 

@@ -1,4 +1,4 @@
-import { normalizeLang } from '#lib/languages.ts';
+import { normalizeLang, sourceLang } from '#lib/languages.ts';
 import { TAG_VERSION } from '#lib/tags.ts';
 import { db } from './db.ts';
 import { ChainError } from './extractor/chain.ts';
@@ -159,7 +159,7 @@ async function runExtract(job: JobRow) {
 		const input = extractedToInput(r, source || null);
 		input.origin = input.origin || payload.origin || null;
 		if (hint) input.notes = [input.notes, `⚠ ${hint}`].filter(Boolean).join('\n\n');
-		saveRecipe(id, input, { status: 'review', by: payload.createdBy, lang: normalizeLang(r.source_lang) ?? (r.source_lang || 'de'), tagsVersion: TAG_VERSION });
+		saveRecipe(id, input, { status: 'review', by: payload.createdBy, lang: sourceLang(r.source_lang), tagsVersion: TAG_VERSION, imported: { text: null } });
 		enqueueTranslation(id);
 	});
 }
@@ -199,7 +199,7 @@ function saveImported(recipeId: number, r: Extracted['result']['recipes'][number
 	const input = extractedToInput(r, null);
 	input.source_url = page.url;
 	input.origin = input.origin || page.author || page.siteName;
-	saveRecipe(recipeId, input, { status: 'review', by, lang: normalizeLang(r.source_lang) ?? (r.source_lang || 'de'), tagsVersion: TAG_VERSION });
+	saveRecipe(recipeId, input, { status: 'review', by, lang: sourceLang(r.source_lang), tagsVersion: TAG_VERSION, imported: { text: page.text } });
 	enqueueTranslation(recipeId);
 }
 

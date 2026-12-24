@@ -16,11 +16,14 @@ Regeln:
 - Ein Bild kann mehrere Rezepte enthalten, und ein Rezept kann über mehrere Bilder gehen.
   Gib jedes Rezept genau einmal zurück. Ist ein Rezept angeschnitten (Anfang oder Ende fehlt),
   übernimm, was sichtbar ist, und vermerke das in "notes".
-- Texte (Titel, Schritte, Zutatnamen) in heutiger deutscher Rechtschreibung, aber ohne den Stil zu
-  verändern. Das Feld "original" jeder Zutat behält die Schreibweise der Vorlage.
+- Behalte die Sprache der Vorlage bei und übersetze nichts: Titel, Beschreibung, Zwischenüberschriften,
+  Zutaten, Zusätze, Schritte und Anmerkungen eines englischen Rezepts bleiben englisch. "source_lang" ist
+  die Sprache der Vorlage. Nur "course" und "tags" kommen immer aus den festen deutschen Listen.
+- Deutsche Vorlagen: Texte in heutiger deutscher Rechtschreibung, aber ohne den Stil zu verändern.
+  Das Feld "original" jeder Zutat behält immer Sprache und Schreibweise der Vorlage.
 - Zutaten: Menge als Dezimalzahl, Einheit als Code aus: ${UNIT_CODES.join(', ')}.
   Stückzahlen ("3 Eier") -> unit "piece". Historische Einheiten: Pfund -> pound_de, Lot -> lot,
-  Tasse -> cup_de, Schoppen -> schoppen. Unbekannte Einheiten: unit null und Einheit in "note".
+  Tasse -> cup_de, Schoppen -> schoppen. Englisches "cup" -> cup, nicht umrechnen. Unbekannte Einheiten: unit null und Einheit in "note".
   Angaben wie "etwas", "nach Belieben", "1 Ei-groß" -> qty null, Wortlaut in "note".
 - Schritte: sinnvoll in einzelne Arbeitsschritte aufteilen; Fließtext auf Karteikarten ebenfalls.
 - "origin": Steht dabei, von wem das Rezept stammt ("von Tante Erna", "Omas …", Unterschrift),
@@ -56,7 +59,7 @@ export const WEB_PROMPT = `Diesmal kommt das Rezept nicht als Foto, sondern als 
 (strukturierte Rezeptdaten der Seite und/oder bereinigter Seitentext).
 - Gib genau EIN Rezept zurück: das Hauptrezept der Seite. Werbung, Navigation, Kommentare,
   verwandte Rezepte und Nährwerttabellen ignorieren.
-- Wortlaut übernehmen, nichts dazuerfinden. "original" jeder Zutat = die Zutatenzeile wie auf der Seite.
+- Wortlaut in der Sprache der Seite übernehmen, nichts übersetzen, nichts dazuerfinden. "original" jeder Zutat = die Zutatenzeile wie auf der Seite.
 - Zwischenüberschriften der Zutatenliste ("Für die Soße") als "group".
 - "origin": nur eine Person, die als Urheber genannt ist; sonst null.
 - "script": "print", "confidence" nach Vollständigkeit, "uncertain" leer, außer es fehlt etwas.`;

@@ -224,6 +224,16 @@ export function filterOptions() {
 	return { groups, courses, quick, origins: listOrigins(), creators };
 }
 
+/**
+ * Sprache aus ?sprache=…: eine der unterstützten – oder die des Originals, auch wenn die App sie nicht
+ * anbietet (z. B. Polnisch); dann null = Original. Alles andere: fallback, die Sprache der Person.
+ */
+export function viewLang(id: number, asked: string | null, fallback: string | null | undefined): string | null {
+	if (isLang(asked)) return asked;
+	if (asked && db().prepare('SELECT 1 FROM recipe_content WHERE recipe_id = ? AND is_original = 1 AND lang = ?').get(id, asked)) return null;
+	return fallback ?? null;
+}
+
 /** Rezept lesen – mit lang in dieser Sprache, wenn eine aktuelle Übersetzung da ist, sonst im Original. */
 export function getRecipe(id: number, lang?: string | null): Recipe | null {
 	const r = db()
@@ -343,7 +353,7 @@ function indexFts(recipeId: number, input: RecipeInput) {
 export function saveRecipe(
 	id: number,
 	input: RecipeInput,
-	opts: { status: RecipeStatus; by: string; lang?: string; /** Kategorien kamen von der KI nach der festen Liste */ tagsVersion?: number }
+	opts: { status: RecipeStatus; by: string; lang?: string; /** Kategorien kamen von der KI nach der festen Liste */ tagsVersion?: number; /** Frisch importiert: Fassung unverändert aufbewahren, mit Ausgangstext, falls es einen gibt */ imported?: { text: string | null } }
 ) {
 	db().transaction(() => {
 		db()
@@ -392,10 +402,43 @@ export function saveRecipe(
 				 source_hash = excluded.source_hash, updated_at = excluded.updated_at`
 			)
 			.run(id, lang, content.title, content.description, content.ingredients, content.steps, content.notes, contentHash(content));
+		if (opts.imported) saveImportVersion(id, lang, input, opts.imported.text);
 		setTags(id, input.tags);
 		if (opts.tagsVersion) db().prepare('UPDATE recipes SET tags_version = ? WHERE id = ?').run(opts.tagsVersion, id);
 		indexFts(id, { ...input, tags: canonicalTags(input.tags) });
 	})();
+}
+
+// ---- Fassung vom Import ----------------------------------------------------------------------------
+
+/** Das Rezept, wie es importiert wurde – bleibt, auch wenn das Original danach bearbeitet wird */
+export interface ImportVersion extends Pick<RecipeInput, 'title' | 'description' | 'servings_qty' | 'servings_unit' | 'ingredients' | 'steps' | 'notes'> {
+	lang: string;
+	text: string | null;
+	imported_at: string;
+}
+
+/** Ein erneuter Import (z. B. „Erneut versuchen“) ersetzt die alte Fassung. */
+function saveImportVersion(id: number, lang: string, i: RecipeInput, text: string | null) {
+	const content = {
+		title: i.title,
+		description: i.description,
+		servings_qty: i.servings_qty,
+		servings_unit: i.servings_unit,
+		ingredients: i.ingredients,
+		steps: i.steps,
+		notes: i.notes
+	};
+	db().prepare('INSERT OR REPLACE INTO recipe_imports (recipe_id, lang, content, text) VALUES (?, ?, ?, ?)').run(id, lang, JSON.stringify(content), text);
+}
+
+export const hasImportVersion = (id: number) => !!db().prepare('SELECT 1 FROM recipe_imports WHERE recipe_id = ?').get(id);
+
+export function getImportVersion(id: number): ImportVersion | null {
+	const r = db().prepare('SELECT lang, content, text, imported_at FROM recipe_imports WHERE recipe_id = ?').get(id) as
+		| { lang: string; content: string; text: string | null; imported_at: string }
+		| undefined;
+	return r ? { ...JSON.parse(r.content), lang: r.lang, text: r.text, imported_at: r.imported_at } : null;
 }
 
 export function extractedToInput(r: ExtractedRecipe, sourceText: string | null): RecipeInput {
@@ -671,5 +714,6 @@ export function correctOriginalLang(id: number, lang: string) {
 		db().prepare('DELETE FROM recipe_content WHERE recipe_id = ? AND lang = ? AND is_original = 0').run(id, lang);
 		db().prepare('UPDATE recipe_content SET lang = ? WHERE recipe_id = ? AND is_original = 1').run(lang, id);
 		db().prepare('UPDATE recipes SET original_lang = ? WHERE id = ?').run(lang, id);
+		db().prepare('UPDATE recipe_imports SET lang = ? WHERE recipe_id = ? AND lang = ?').run(lang, id, o.lang);
 	})();
 }

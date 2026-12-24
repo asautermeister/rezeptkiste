@@ -282,7 +282,30 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 			);
 		`);
 		db.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('installation_id', ?)`).run(crypto.randomUUID());
-	}
+	},
+	// 16: Fassung vom Import, unverändert neben dem Original – Bearbeiten überschreibt nur recipe_content.
+	// Ungeprüfte Rezepte aus einem Import hat noch niemand gespeichert: deren Fassung lässt sich nachtragen.
+	`
+	CREATE TABLE recipe_imports (
+		recipe_id INTEGER PRIMARY KEY REFERENCES recipes(id) ON DELETE CASCADE,
+		lang TEXT NOT NULL,
+		content TEXT NOT NULL, -- JSON: Titel, Beschreibung, Portionen, Zutaten, Schritte, Anmerkungen
+		text TEXT, -- Text der Webseite bzw. eingefügter Text; bei Fotos und PDFs bleibt die Vorlage selbst
+		imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+	);
+	INSERT INTO recipe_imports (recipe_id, lang, content, text, imported_at)
+	SELECT r.id, c.lang,
+		json_object('title', c.title, 'description', c.description, 'servings_qty', r.servings_qty, 'servings_unit', r.servings_unit,
+			'ingredients', json(c.ingredients), 'steps', json(c.steps), 'notes', c.notes),
+		(SELECT COALESCE(json_extract(j.payload, '$.text'), json_extract(j.payload, '$.page.text'))
+			FROM jobs j WHERE j.recipe_id = r.id AND j.type = 'import' ORDER BY j.id DESC LIMIT 1),
+		c.updated_at
+	FROM recipes r JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
+	WHERE r.status = 'review' AND (
+		EXISTS (SELECT 1 FROM recipe_photos p WHERE p.recipe_id = r.id)
+		OR EXISTS (SELECT 1 FROM jobs j WHERE j.recipe_id = r.id AND j.type = 'import')
+		OR EXISTS (SELECT 1 FROM mealie_imports m WHERE m.recipe_id = r.id));
+	`
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */
