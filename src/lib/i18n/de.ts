@@ -605,6 +605,7 @@ const de = {
 	'api.household': "In der App sieht jede Person nur ihre eigenen Backvorgänge. Ein Token mit dem Bereich „Backen“ liest die laufenden von allen, mit Namen. Sag im Haushalt Bescheid, bevor du ihn freigibst.",
 	'api.insecure': "Diese Seite läuft ohne HTTPS. Ein Token lässt sich dann im Netz mitlesen. Nutze die Schnittstelle so höchstens im eigenen Heimnetz.",
 	'api.scopes': "Darf lesen",
+	'api.scopesHint': "Für Home Assistant genügt ein Token. Hake einfach alles an, was es anzeigen soll.",
 	'api.scope': (s: string) => (({ wochenplan: 'Wochenplan', einkaufsliste: 'Neueste Einkaufsliste', backen: 'Laufende Backvorgänge aller Personen, mit Namen' }) as Record<string, string>)[s] ?? s,
 	'api.scopeShort': (s: string) => (({ wochenplan: 'Wochenplan', einkaufsliste: 'Einkaufsliste', backen: 'Backen' }) as Record<string, string>)[s] ?? s,
 	'api.inactive': "gilt nicht",

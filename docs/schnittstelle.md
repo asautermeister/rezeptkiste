@@ -8,7 +8,8 @@ Eine eigene Integration für Home Assistant ist geplant, bis dahin geht es mit d
 ## Einschalten
 
 1. *Verwaltung → Funktionen → Schnittstelle für andere Programme* einschalten (oder `FEATURE_API=1`)
-2. Unter *Verwaltung → Schnittstelle* ein Token anlegen, am besten eins pro Programm. Es wird nur einmal angezeigt.
+2. Unter *Verwaltung → Schnittstelle* ein Token anlegen, am besten eins pro Programm. Für Home Assistant genügt
+   also eins mit allen Bereichen, die es anzeigen soll. Es wird nur einmal angezeigt.
 
 Für jedes Token legst du fest, was es lesen darf: Wochenplan, neueste Einkaufsliste, laufende Backvorgänge. Bei den
 Backvorgängen sind es die **aller Personen, mit Namen**. In der App selbst sieht weiterhin jede Person nur die eigenen.

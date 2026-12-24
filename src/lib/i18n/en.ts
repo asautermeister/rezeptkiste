@@ -605,6 +605,7 @@ const en: Dict = {
 	'api.household': "In the app, everyone only sees their own bakes. A token with the “Baking” area reads the running bakes of everyone, with names. Let your household know before you allow it.",
 	'api.insecure': "This page runs without HTTPS, so a token can be read on the network. If at all, use the interface like this only in your own home network.",
 	'api.scopes': "May read",
+	'api.scopesHint': "One token is enough for Home Assistant. Just tick everything it should show.",
 	'api.scope': (s: string) => (({ wochenplan: 'Meal plan', einkaufsliste: 'Latest shopping list', backen: 'Everyone’s running bakes, with names' }) as Record<string, string>)[s] ?? s,
 	'api.scopeShort': (s: string) => (({ wochenplan: 'Meal plan', einkaufsliste: 'Shopping list', backen: 'Baking' }) as Record<string, string>)[s] ?? s,
 	'api.inactive': "not valid",

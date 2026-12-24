@@ -51,6 +51,7 @@
 		<label>{t('api.name')}<input name="name" required maxlength="60" autocomplete="off" placeholder="Home Assistant" value={form?.error ? (form.name ?? '') : ''} /></label>
 		<fieldset>
 			<legend>{t('api.scopes')}</legend>
+			<p class="muted meta">{t('api.scopesHint')}</p>
 			{#each data.scopes as x (x)}
 				<label class="check"><input type="checkbox" name="scope" value={x} checked={form?.scopes?.includes(x) ?? false} /> <span>{t('api.scope', x)}</span></label>
 			{/each}
