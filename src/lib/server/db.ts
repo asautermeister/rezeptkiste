@@ -272,10 +272,11 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 	(db) => {
 		db.exec(`
 			CREATE TABLE api_tokens (
-				id INTEGER PRIMARY KEY,
+				id INTEGER PRIMARY KEY AUTOINCREMENT, -- Nummern nie neu vergeben: eine veraltete Seite widerruft sonst das falsche
 				name TEXT NOT NULL,
 				hash TEXT NOT NULL UNIQUE,
-				created_by_id INTEGER REFERENCES persons(id),
+				scopes TEXT NOT NULL, -- freigegebene Bereiche, mit Komma getrennt
+				created_by_id INTEGER NOT NULL REFERENCES persons(id),
 				created_at TEXT NOT NULL DEFAULT (datetime('now')),
 				last_used_at TEXT
 			);

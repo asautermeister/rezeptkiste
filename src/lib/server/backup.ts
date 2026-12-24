@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import Database from 'better-sqlite3';
 import { config } from './config.ts';
-import { installationId } from './api.ts';
+import { activeTokenHashes, installationId } from './api.ts';
 import { closeDb, db, SCHEMA_VERSION } from './db.ts';
 import { jobsBusy } from './jobs.ts';
 import { oidcOnly } from './oidc.ts';
@@ -290,7 +290,7 @@ export async function restoreUpload(id: string) {
 		const before = path.join(work(), `vorher-${new Date().toISOString().replace(/[:.]/g, '-')}.db`);
 		for (const f of fs.readdirSync(WORK())) if (f.startsWith('vorher-')) fs.rmSync(path.join(WORK(), f), { force: true });
 		const oldMax = sessionMax(db());
-		const oldTokens = (db().prepare('SELECT hash FROM api_tokens').all() as { hash: string }[]).map((x) => x.hash);
+		const oldTokens = activeTokenHashes();
 		const oldInstallation = installationId();
 		closeDb();
 		fs.renameSync(live, before);

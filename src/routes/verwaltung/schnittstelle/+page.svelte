@@ -32,6 +32,7 @@
 <h1>{t('api.title')}</h1>
 <p>{t('api.intro')}</p>
 <p class="notice">{t('api.household')}</p>
+{#if data.insecure}<p class="error" role="alert">{t('api.insecure')}</p>{/if}
 
 {#if form?.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
 
@@ -48,6 +49,12 @@
 	<form method="POST" action="?/create" class="stack" use:enhance>
 		<h2>{t('api.new')}</h2>
 		<label>{t('api.name')}<input name="name" required maxlength="60" autocomplete="off" placeholder="Home Assistant" value={form?.error ? (form.name ?? '') : ''} /></label>
+		<fieldset>
+			<legend>{t('api.scopes')}</legend>
+			{#each data.scopes as x (x)}
+				<label class="check"><input type="checkbox" name="scope" value={x} checked={form?.scopes?.includes(x) ?? false} /> <span>{t('api.scope', x)}</span></label>
+			{/each}
+		</fieldset>
 		<button class="primary">{t('api.create')}</button>
 	</form>
 </section>
@@ -60,9 +67,12 @@
 				<li class="card">
 					<div class="who">
 						<strong>{x.name}</strong>
+						{#if x.inactive}<span class="badge error">{t('api.inactive')}</span>{/if}
+						<div class="meta">{x.scopes.map((y) => t('api.scopeShort', y)).join(', ')}</div>
 						<div class="muted meta">
-							{t('api.createdBy', x.created_by ?? '–', when(x.created_at))} · {x.last_used_at ? t('api.lastUsed', when(x.last_used_at)) : t('api.neverUsed')}
+							{t('api.createdBy', x.created_by, when(x.created_at))} · {x.last_used_at ? t('api.lastUsed', when(x.last_used_at)) : t('api.neverUsed')}
 						</div>
+						{#if x.inactive}<div class="meta">{t('api.inactiveWhy', x.created_by)}</div>{/if}
 					</div>
 					<form method="POST" action="?/revoke" use:enhance={({ cancel }) => { if (!confirm(t('api.revokeConfirm', x.name))) cancel(); }}>
 						<input type="hidden" name="id" value={x.id} />
@@ -79,7 +89,7 @@
 <section>
 	<h2>{t('api.try')}</h2>
 	<p>{t('api.tryText')}</p>
-	<pre><code>curl -H "Authorization: Bearer rk_…" {data.address}/api/v1/info</code></pre>
+	<pre><code>curl -H "Authorization: Bearer rezeptkiste_…" {data.address}/api/v1/info</code></pre>
 </section>
 
 <style>
@@ -104,6 +114,29 @@
 		display: grid;
 		gap: 0.3rem;
 		font-weight: 600;
+	}
+	fieldset {
+		border: 0;
+		margin: 0;
+		padding: 0;
+	}
+	legend {
+		padding: 0;
+		font-weight: 600;
+	}
+	.stack .check {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 44px;
+		font-weight: 400;
+	}
+	.check input {
+		width: 1.3rem;
+		height: 1.3rem;
+		min-height: 0;
+		flex: none;
+		accent-color: var(--accent);
 	}
 	.created {
 		border-color: var(--accent);

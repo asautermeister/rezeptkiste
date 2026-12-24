@@ -94,7 +94,7 @@ const FIELDS_EN: Record<string, FieldEn> = {
 	},
 	FEATURE_API: {
 		label: 'Interface for other programs',
-		help: 'Other programs, e.g. Home Assistant, may read data with an access token. Tokens cover the whole household and are managed under “Interface”.'
+		help: 'Other programs, e.g. Home Assistant, may read data with an access token. You manage the tokens under “Interface”.'
 	},
 	BACKUP_TIME: { label: 'Time', help: 'In the server’s time zone, usually UTC in the container (TZ variable).' },
 	BACKUP_KEEP_DAYS: { label: 'Keep (days)', help: 'Older database copies are deleted, photos stay.' },

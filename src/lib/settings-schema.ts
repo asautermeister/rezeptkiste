@@ -88,7 +88,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			{
 				key: 'FEATURE_API',
 				label: 'Schnittstelle für andere Programme',
-				help: 'Andere Programme, z. B. Home Assistant, dürfen mit einem Zugriffstoken lesen. Tokens gelten für den ganzen Haushalt und stehen unter „Schnittstelle“.',
+				help: 'Andere Programme, z. B. Home Assistant, dürfen mit einem Zugriffstoken lesen. Tokens verwaltest du unter „Schnittstelle“.',
 				type: 'bool',
 				defaultOn: false
 			}

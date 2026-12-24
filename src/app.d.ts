@@ -5,6 +5,8 @@ declare global {
 		interface Locals {
 			/** Sprache der Oberfläche für diese Anfrage (Profil, sonst Standard der Installation) */
 			uiLang: import('#lib/i18n/index.ts').UiLang;
+			/** Nur unter /api/: freigegebene Bereiche des Tokens */
+			apiScopes?: import('#lib/api-scopes.ts').ApiScope[];
 			user: {
 				id: number;
 				name: string;
