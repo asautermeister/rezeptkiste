@@ -3,7 +3,7 @@
 	import { unitLang } from '#lib/languages.ts';
 	import { dayDate, shoppingLine, type ShoppingItem } from '#lib/plan.ts';
 	import { buildIngredientList, fileName, toListItem, toPlainText } from '#lib/ingredient-list.ts';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { Snapshot } from '@sveltejs/kit';
 	import type { PageProps } from './$types';
 
@@ -20,14 +20,28 @@
 			: `${fmtDay(data.from, { weekday: 'short', day: 'numeric', month: 'short' })} – ${fmtDay(data.to, { weekday: 'short', day: 'numeric', month: 'short' })}`
 	);
 
+	/** Aktuelle Auswahl als Adresse – bleibt so auch nach einem Fehler beim Speichern erhalten */
+	const recipeQuery = (list: { id: number; servings: number | null }[]) =>
+		list.length ? list.map((r) => `rezept=${r.id}&portionen=${r.servings ?? ''}`).join('&') : 'rezept=';
+	const query = $derived(data.recipes ? recipeQuery(data.recipes) : `von=${data.from}&tage=${data.days}`);
+
+	// Speichern in: beim Wochenplan eine neue Liste, bei einzelnen Rezepten die neueste mit offenen Einträgen
+	const newest = $derived(data.lists[0]);
+	let into = $state('');
+	$effect.pre(() => {
+		into = data.recipes && newest?.open ? String(newest.id) : '';
+	});
+
 	// Abgehakt = „habe ich schon“. Grundzutaten (Salz, Öl …) sind anfangs abgehakt.
 	let have = $state<Record<string, boolean>>({});
 	let rangeKey = '';
 	$effect.pre(() => {
-		const k = `${data.from}|${data.to}`;
+		const k = data.recipes ? `r|${query}` : `${data.from}|${data.to}`;
 		if (k === rangeKey) return;
+		// Kommt nur ein Rezept dazu oder ändern sich Portionen, bleiben die Haken stehen
+		const old = k.startsWith('r|') && rangeKey.startsWith('r|') ? untrack(() => have) : {};
 		rangeKey = k;
-		have = Object.fromEntries(data.items.map((s) => [keyOf(s), s.pantry]));
+		have = Object.fromEntries(data.items.map((s) => [keyOf(s), old[keyOf(s)] ?? s.pantry]));
 	});
 	export const snapshot: Snapshot<Record<string, boolean>> = {
 		capture: () => have,
@@ -36,15 +50,17 @@
 
 	const missing = $derived(data.items.filter((s) => !have[keyOf(s)]));
 	let title = $state('');
-	const defaultTitle = $derived(`${t('shop.title')} ${range}`);
+	const defaultTitle = $derived(
+		(data.recipes ? `${t('shop.title')}: ${data.recipes.map((r) => r.title).join(', ')}` : `${t('shop.title')} ${range}`).slice(0, 100)
+	);
 
 	// Standardisierte Zutatenliste aus allem, was nicht abgehakt ist – für jedes Ziel dieselbe
 	const list = $derived(
 		buildIngredientList({
 			title: title.trim() || defaultTitle,
 			lang: ul,
-			from: data.from,
-			to: data.to,
+			from: data.recipes ? null : data.from,
+			to: data.recipes ? null : data.to,
 			items: missing.map((s) => toListItem(s, ul, t('plan.asNeeded')))
 		})
 	);
@@ -82,10 +98,57 @@
 
 <svelte:head><title>{t('shop.title')} · Rezeptkiste</title></svelte:head>
 
-<p class="back"><a href="/wochenplan">← {t('plan.title')}</a></p>
+{#if data.recipes?.length}
+	<p class="back"><a href="/rezept/{data.recipes[0].id}">← {data.recipes[0].title}</a></p>
+{:else}
+	<p class="back"><a href="/wochenplan">← {t('plan.title')}</a></p>
+{/if}
 <h1>{t('shop.title')}</h1>
-<p class="muted intro">{t('shop.intro')}</p>
+<p class="muted intro">{data.recipes ? t('shop.introRecipes') : t('shop.intro')}</p>
 
+{#if data.recipes}
+	<form class="card recipes" data-sveltekit-replacestate data-sveltekit-keepfocus data-sveltekit-noscroll>
+		<h2>{t('shop.recipes')}</h2>
+		{#each data.recipes as r (r.id)}
+			<div class="recipe">
+				<a href="/rezept/{r.id}">{r.title}</a>
+				<input type="hidden" name="rezept" value={r.id} />
+				<label>
+					<input
+						type="number"
+						name="portionen"
+						min="0.5"
+						max="1000"
+						step="0.5"
+						inputmode="decimal"
+						value={r.servings ?? r.recipe_servings ?? 1}
+						aria-label={t('plan.servingsFor', r.title)}
+						onchange={(e) => e.currentTarget.form?.requestSubmit()}
+					/>
+					<span class="muted">{r.recipe_servings ? (r.servings_unit ?? t('plan.servings')) : t('plan.times')}</span>
+				</label>
+				<a
+					class="remove"
+					href="?{recipeQuery(data.recipes.filter((x) => x.id !== r.id))}"
+					data-sveltekit-replacestate
+					data-sveltekit-noscroll
+					aria-label={t('shop.removeRecipe', r.title)}>×</a
+				>
+			</div>
+		{/each}
+		{#if data.choices.length}
+			<!-- Schlüssel: nach dem Hinzufügen steht die Auswahl wieder auf dem Platzhalter -->
+			{#key query}
+				<select name="rezept" aria-label={t('shop.addRecipe')} onchange={(e) => e.currentTarget.value && e.currentTarget.form?.requestSubmit()}>
+					<option value="">{t('shop.addRecipe')}</option>
+					{#each data.choices as c (c.id)}<option value={c.id}>{c.title}</option>{/each}
+				</select>
+			{/key}
+		{/if}
+		<noscript><button class="small">{t('shop.show')}</button></noscript>
+	</form>
+	<p class="switch"><a href="/einkaufsliste">{t('shop.fromPlan')}</a></p>
+{:else}
 <form class="card range" data-sveltekit-replacestate data-sveltekit-keepfocus>
 	<label>
 		{t('shop.from')}
@@ -102,7 +165,9 @@
 	<noscript><button class="small">{t('shop.show')}</button></noscript>
 </form>
 
+<p class="switch"><a href="/einkaufsliste?rezept=">{t('shop.toRecipes')}</a></p>
 <p class="muted summary">{range}: {t('shop.summary', data.recipeCount, data.dayCount)}</p>
+{/if}
 
 {#if data.items.length}
 	<section class="card checklist" aria-labelledby="check-title">
@@ -124,17 +189,30 @@
 		</ul>
 	</section>
 
-	<form method="POST" action="?/send" class="card save">
+	<form method="POST" action="?/send&{query}" class="card save">
 		<p><strong>{t('shop.toBuy', missing.length, data.items.length)}</strong></p>
 		<input type="hidden" name="list" value={JSON.stringify(list)} />
-		<label>
-			{t('shop.listName')}
-			<input name="title" bind:value={title} placeholder={defaultTitle} maxlength="100" />
-		</label>
+		{#if data.lists.length}
+			<label>
+				{t('shop.into')}
+				<select name="into" bind:value={into}>
+					<option value="">{t('shop.newList')}</option>
+					{#each data.lists.slice(0, 10) as l (l.id)}
+						<option value={String(l.id)}>{l.title} ({t('shop.openOf', l.open, l.total)})</option>
+					{/each}
+				</select>
+			</label>
+		{/if}
+		{#if !into}
+			<label>
+				{t('shop.listName')}
+				<input name="title" bind:value={title} placeholder={defaultTitle} maxlength="100" />
+			</label>
+		{/if}
 		<h3>{t('shop.sendTo')}</h3>
 		<div class="targets">
 			{#each data.targets as target, i (target.id)}
-				<button name="target" value={target.id} class:primary={i === 0} disabled={!missing.length}>{t(target.label)}</button>
+				<button name="target" value={target.id} class:primary={i === 0} disabled={!missing.length}>{into && target.id === 'rezeptkiste' ? t('shop.saveInto') : t(target.label)}</button>
 			{/each}
 			{#if canShare}<button type="button" onclick={share} disabled={!missing.length}>{t('shop.share')}</button>{/if}
 			<button type="button" onclick={copy} disabled={!missing.length}>{done === 'copy' ? t('plan.copied') : t('shop.copyText')}</button>
@@ -145,7 +223,7 @@
 		{#if form?.sent}<p class="ok" role="status">{form.sent}</p>{/if}
 	</form>
 {:else}
-	<p class="card">{data.recipeCount ? t('plan.noIngredients') : t('shop.nothingPlanned')} <a href="/wochenplan">{t('shop.toPlan')}</a></p>
+	<p class="card">{#if data.recipes}{data.recipes.length ? t('shop.noIngredients') : t('shop.nonePicked')}{:else}{data.recipeCount ? t('plan.noIngredients') : t('shop.nothingPlanned')} <a href="/wochenplan">{t('shop.toPlan')}</a>{/if}</p>
 {/if}
 
 {#if data.lists.length}
@@ -185,6 +263,61 @@
 	.range label {
 		display: grid;
 		gap: 0.25rem;
+	}
+	.recipes {
+		display: grid;
+		gap: 0.6rem;
+	}
+	.recipes h2 {
+		margin: 0;
+		font-size: 1.2rem;
+	}
+	.recipe {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: 0.25rem 0.75rem;
+	}
+	.recipe > a:first-child {
+		overflow-wrap: anywhere;
+	}
+	.recipe label {
+		grid-column: 1;
+		grid-row: 2;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-weight: 400;
+	}
+	.recipe input[type='number'] {
+		width: 5.5rem;
+	}
+	.recipe .remove {
+		grid-row: 1 / span 2;
+		grid-column: 2;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		font-size: 1.4rem;
+		color: var(--muted);
+		text-decoration: none;
+	}
+	.switch {
+		margin: 0.6rem 0;
+	}
+	@media (min-width: 40rem) {
+		.recipe {
+			grid-template-columns: 1fr auto auto;
+		}
+		.recipe label {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.recipe .remove {
+			grid-column: 3;
+			grid-row: 1;
+		}
 	}
 	.summary {
 		margin: 0.75rem 0;

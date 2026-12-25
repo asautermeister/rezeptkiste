@@ -1,7 +1,8 @@
 # Zutatenliste – Austauschformat und Ziele
 
 Die Seite **Einkaufsliste** (`/einkaufsliste`) fasst die Zutaten aller Rezepte im Wochenplan für einen Zeitraum
-zusammen. Was man zu Hause abhakt, fällt weg; der Rest wird zu einer **standardisierten Zutatenliste**, die an
+zusammen, oder die einzeln gewählter Rezepte (`/einkaufsliste?rezept=41&portionen=6&rezept=12&portionen=`, höchstens 20;
+Portionen leer = wie im Rezept). `from` und `to` sind dann `null`. Was man zu Hause abhakt, fällt weg; der Rest wird zu einer **standardisierten Zutatenliste**, die an
 ein beliebiges Ziel geht. Jedes Ziel bekommt dieselbe Liste.
 
 ## Format (`rezeptkiste/zutatenliste`, Version 1)
@@ -57,7 +58,8 @@ Masse und Volumen sind bereits zusammengezählt und in handliche Einheiten umger
 
 **Auf dem Server** (in [`src/lib/server/shopping-targets.ts`](../src/lib/server/shopping-targets.ts)):
 
-- **Als Einkaufsliste speichern** – eigene Liste der Rezeptkiste, beim Einkaufen abhaken.
+- **Als Einkaufsliste speichern** – eigene Liste der Rezeptkiste, beim Einkaufen abhaken. Neu anlegen oder an eine
+  vorhandene anhängen; dabei wird nichts zusammengezählt, die Zeilen kommen ans Ende.
 
 ### Neue Anbindung einbauen
 
