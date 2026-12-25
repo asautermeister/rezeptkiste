@@ -481,7 +481,7 @@ const en: Dict = {
 	'admin.restoreAll': "all",
 	'admin.restoreB': " recipes, accounts and settings with the state from the backup; photos are added. The current state stays on the server as a safety copy (",
 	'admin.restoreC': "). Afterwards everyone is signed out. If nobody can get in after restoring (e.g. different PocketID data in the backup), ",
-	'admin.restoreD': " in the configuration helps.",
+	'admin.restoreD': " in the configuration helps. What is public stays as it is now: shared recipes are not brought back from the backup.",
 	'admin.classify': "Course and categories",
 	'admin.classifyText': "Categories come from a fixed list in groups (diet, cuisine, main ingredient, type, occasion). New recipes get them during recognition together with the course. The AI can classify older recipes afterwards – title, ingredients and method only, no photos. Free tags are kept, and so is a course already set. You can correct them any time when editing.",
 	'admin.classifyButton': (n: number) => `Classify ${n} ${n === 1 ? 'recipe' : 'recipes'}`,

@@ -481,7 +481,7 @@ const de = {
 	'admin.restoreAll': "alle",
 	'admin.restoreB': " Rezepte, Konten und Einstellungen durch den Stand aus dem Backup; Fotos werden ergänzt. Der jetzige Stand bleibt auf dem Server als Sicherheitskopie (",
 	'admin.restoreC': ") liegen. Danach sind alle abgemeldet. Kommt nach dem Einspielen niemand mehr hinein (z. B. andere PocketID-Daten im Backup), hilft ",
-	'admin.restoreD': " in der Konfiguration.",
+	'admin.restoreD': " in der Konfiguration. Was öffentlich ist, bleibt wie jetzt: Freigaben kommen nicht aus dem Backup zurück.",
 	'admin.classify': "Gang und Kategorien",
 	'admin.classifyText': "Kategorien kommen aus einer festen Liste in Gruppen (Ernährung, Küche, Hauptzutat, Art, Anlass). Neue Rezepte bekommen sie bei der Erkennung zusammen mit dem Gang. Ältere Rezepte kann die KI nachträglich einordnen – nur Titel, Zutaten und Zubereitung, ohne Fotos. Freie Schlagwörter bleiben dabei erhalten, ein schon gesetzter Gang auch. Korrigieren geht jederzeit beim Bearbeiten.",
 	'admin.classifyButton': (n: number) => `${n} ${n === 1 ? 'Rezept' : 'Rezepte'} neu einordnen`,

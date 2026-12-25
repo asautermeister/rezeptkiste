@@ -4,7 +4,7 @@ import { canonicalTags, TAG_GROUPS, tagGroup, TAG_VERSION } from '#lib/tags.ts';
 import { isLang } from '#lib/languages.ts';
 import { DEFAULT_UI_LANG, translate, type UiLang } from '#lib/i18n/index.ts';
 import { db } from './db.ts';
-import type { ExtractedRecipe, Ingredient, Step, TranslateResult } from '#lib/recipe.ts';
+import { webUrl, type ExtractedRecipe, type Ingredient, type Step, type TranslateResult } from '#lib/recipe.ts';
 import { config } from './config.ts';
 import { contentHash } from './content-hash.ts';
 import type { TranslateInput } from './extractor/types.ts';
@@ -271,6 +271,8 @@ export function getRecipe(id: number, lang?: string | null): Recipe | null {
 	return {
 		...r,
 		title: r.title ?? '',
+		// auch schon gespeicherte Links prüfen (ältere Mealie-Importe, Backups)
+		source_url: webUrl(r.source_url),
 		lang: r.lang ?? r.original_lang,
 		ingredients: r.ingredients ? JSON.parse(r.ingredients) : [],
 		steps: r.steps ? JSON.parse(r.steps) : [],
