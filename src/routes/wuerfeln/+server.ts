@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { randomInt } from 'node:crypto';
-import { diceCandidates, randomCards, type DiceCard } from '#lib/server/recipes.ts';
+import { drawDish, drawOptions, randomCards, type DiceCard } from '#lib/server/recipes.ts';
 import type { RequestHandler } from './$types';
 import { requireFeature } from '#lib/server/features.ts';
 
@@ -22,13 +22,8 @@ function shuffle<T>(list: T[]): T[] {
 export const GET: RequestHandler = ({ url, locals }) => {
 	requireFeature('wuerfeln');
 	const lang = locals.user?.lang;
-	const pool = diceCandidates({ vegetarian: url.searchParams.get('veg') === '1', quick: url.searchParams.get('schnell') === '1', lang });
-	if (!pool.length) return json({ count: 0, winner: null, reel: [] });
-
-	const recent = new Set((url.searchParams.get('ohne') ?? '').split(',').map(Number).filter(Number.isInteger));
-	const fresh = pool.filter((r) => !recent.has(r.id));
-	const choices = fresh.length ? fresh : pool;
-	const winner = choices[randomInt(choices.length)];
+	const { pool, winner } = drawDish({ ...drawOptions(url.searchParams), lang });
+	if (!winner) return json({ count: 0, winner: null, reel: [] });
 
 	// Fürs Durchlaufen: andere Treffer zuerst, notfalls mit beliebigen Rezepten aufgefüllt
 	let reel: DiceCard[] = shuffle(pool.filter((r) => r.id !== winner.id)).slice(0, REEL);

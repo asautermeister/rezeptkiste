@@ -130,6 +130,8 @@
 		align-items: center;
 		gap: 0.6rem;
 		min-height: 44px;
+		padding: 0.4rem 0;
+		line-height: 1.35;
 		font-weight: 400;
 	}
 	.check input {

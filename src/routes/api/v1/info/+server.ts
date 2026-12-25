@@ -16,7 +16,8 @@ export const GET: RequestHandler = ({ locals }) => {
 		features: {
 			backen: featureEnabled('backen'),
 			wochenplan: featureEnabled('wochenplan'),
-			einkaufsliste: featureEnabled('einkaufsliste')
+			einkaufsliste: featureEnabled('einkaufsliste'),
+			wuerfeln: featureEnabled('wuerfeln')
 		}
 	});
 };
