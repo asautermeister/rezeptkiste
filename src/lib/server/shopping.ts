@@ -46,6 +46,21 @@ export function createShoppingList(
 	})();
 }
 
+/** Zutaten hinten an eine vorhandene Liste anhängen – ganz oder gar nicht. */
+export function appendToShoppingList(listId: number, items: { text: string; note: string | null }[]): 'ok' | 'gone' | 'full' {
+	const d = db();
+	return d.transaction(() => {
+		if (!d.prepare('SELECT 1 FROM shopping_lists WHERE id = ?').get(listId)) return 'gone';
+		const { n, last } = d
+			.prepare('SELECT COUNT(*) AS n, COALESCE(MAX(position), -1) AS last FROM shopping_items WHERE list_id = ?')
+			.get(listId) as { n: number; last: number };
+		if (n + items.length > MAX_ITEMS) return 'full';
+		const ins = d.prepare('INSERT INTO shopping_items (list_id, position, text, note) VALUES (?, ?, ?, ?)');
+		items.forEach((it, i) => ins.run(listId, last + 1 + i, clip(it.text, MAX_TEXT), it.note ? clip(it.note, MAX_NOTE) : null));
+		return 'ok';
+	})();
+}
+
 export function shoppingLists(): ShoppingListInfo[] {
 	return db()
 		.prepare(

@@ -417,6 +417,11 @@
 						<span aria-hidden="true">📅</span>{t('plan.schedule')}
 					</button>
 				{/if}
+				{#if data.features.einkaufsliste && r.ingredients.length && (r.status === 'ready' || r.status === 'review')}
+					<a class="button small" href="/einkaufsliste?rezept={r.id}&portionen={servings && servings !== r.servings_qty ? servings : ''}">
+						<span aria-hidden="true">🛒</span>{t('shop.fromRecipe')}
+					</a>
+				{/if}
 				{#if techie.on}
 					<button type="button" class="small techie-toggle" aria-pressed={asTable} onclick={() => (asTable = !asTable)}>
 						<Icon name="grid" size={18} />{t('recipe.table')}

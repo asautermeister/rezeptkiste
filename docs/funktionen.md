@@ -54,8 +54,9 @@ die besten zuerst, samt dem, was noch fehlt. Auf Wunsch gelten Grundzutaten wie 
 ## Wochenplan und Einkaufsliste
 
 Beides ist anfangs aus und wird unter *Verwaltung → Funktionen* eingeschaltet. Im **Wochenplan** plant ihr bis zu sechs
-Rezepte pro Tag, mit eigener Portionenzahl. Die **Einkaufsliste** entsteht daraus: Zeitraum wählen, abhaken, was schon
-da ist, und den Rest als Liste speichern, teilen, kopieren oder als Datei herunterladen
+Rezepte pro Tag, mit eigener Portionenzahl. Die **Einkaufsliste** entsteht daraus oder direkt aus
+einem oder mehreren Rezepten (Knopf *Auf die Einkaufsliste* beim Rezept): Zeitraum oder Rezepte wählen, abhaken, was schon
+da ist, und den Rest als neue Liste speichern, auf eine vorhandene setzen, teilen, kopieren oder als Datei herunterladen
 ([Austauschformat](zutatenliste.md)).
 
 ## Öffentliche Rezeptseite

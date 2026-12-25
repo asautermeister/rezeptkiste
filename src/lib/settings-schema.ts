@@ -66,7 +66,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			{
 				key: 'FEATURE_EINKAUFSLISTE',
 				label: 'Einkaufsliste',
-				help: 'Zutaten aus dem Wochenplan als Einkaufsliste speichern, teilen oder an andere Apps senden.',
+				help: 'Zutaten aus Wochenplan oder Rezepten als Einkaufsliste speichern, teilen oder an andere Apps senden.',
 				type: 'bool',
 				defaultOn: false,
 				when: { key: 'FEATURE_WOCHENPLAN', is: ['1'] }
