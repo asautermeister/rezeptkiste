@@ -59,9 +59,9 @@
 	let description = $state(r.description ?? '');
 	let servings = $state(qtyToInput(r.servings_qty));
 	let servingsUnit = $state(r.servings_unit ?? '');
-	let prep = $state(r.prep_min?.toString() ?? '');
-	let cook = $state(r.cook_min?.toString() ?? '');
-	let rest = $state(r.rest_min?.toString() ?? '');
+	let prep = $state<string | number | null>(r.prep_min?.toString() ?? '');
+	let cook = $state<string | number | null>(r.cook_min?.toString() ?? '');
+	let rest = $state<string | number | null>(r.rest_min?.toString() ?? '');
 	let source = $state(r.source_text ?? '');
 	let origin = $state(r.origin ?? '');
 	let sourceUrl = $state(r.source_url ?? '');
@@ -123,7 +123,8 @@
 		[list[i], list[j]] = [list[j], list[i]];
 	}
 
-	const int = (s: string) => (s.trim() ? Math.round(Number(s)) : null);
+	// Zahlenfelder: vor dem ersten Ändern steht hier Text, danach liefert bind:value eine Zahl (leer: null)
+	const int = (v: string | number | null) => (v === null || String(v).trim() === '' ? null : Math.round(Number(v)));
 
 	function serialize(): string | null {
 		const ings = ingredients.filter((i): i is IngRow => i.kind === 'ing');
@@ -195,7 +196,14 @@
 				if (!confirm(t('edit.deleteConfirm', title || t('recipe.recipe')))) e.preventDefault();
 				return;
 			}
-			const json = serialize();
+			let json: string | null = null;
+			try {
+				json = serialize();
+			} catch (err) {
+				// Nie ohne Daten abschicken: die Seite lädt sonst neu, und alle Eingaben sind weg
+				console.error(err);
+				clientError = t('edit.saveFailed');
+			}
 			if (!json) return e.preventDefault();
 			(e.currentTarget.elements.namedItem('data') as HTMLInputElement).value = json;
 		}}

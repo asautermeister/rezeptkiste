@@ -306,6 +306,7 @@ const en: Dict = {
 	'common.cancel': "Cancel",
 	'edit.ingredient': "Ingredient",
 	'edit.step': "Step",
+	'edit.saveFailed': "The recipe could not be saved. Your changes are still here.",
 	'edit.badQty': (item: string) => `Can’t read the amount for “${item}” (examples: 250, 1.5, ½, 1/2, 2–3).`,
 	'edit.titleTag': (title: string) => `Edit: ${title}`,
 	'edit.dishPhoto': "Photo of the dish",
