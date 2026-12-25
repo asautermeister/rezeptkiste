@@ -42,7 +42,7 @@
 </p>
 
 {#if data.recipes.length === 0}
-	<p>{t('home.noneFound')}</p>
+	<p>{data.total ? t('home.noneFound') : t('pub.none')}</p>
 {:else}
 	<ul class="list" class:photos={withPhotos}>
 		{#each data.recipes as r (r.id)}

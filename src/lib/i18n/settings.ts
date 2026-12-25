@@ -42,7 +42,7 @@ const SECTIONS_EN: Record<string, { title: string; intro: string }> = {
 	oeffentlich: {
 		title: 'Public recipe page',
 		intro:
-			'If you like, all finished recipes can be read without signing in at /oeffentlich – as a simple page for sharing and printing, without editing and without family members’ names. Search engines stay out, but anyone who knows the link can read everything.'
+			'Shared recipes can be read without signing in at /oeffentlich – as a simple page for sharing and printing, without editing and without family members’ names. Search engines stay out, but anyone who knows the link can read all public recipes.'
 	},
 	mealie: {
 		title: 'Recipes from Mealie',
@@ -82,7 +82,7 @@ const FIELDS_EN: Record<string, FieldEn> = {
 	FEATURE_BACKEN: { label: 'Bread baking', help: 'Bakes with phases and alarms, a baking log with photos.' },
 	FEATURE_RESTE: { label: 'Leftovers', help: 'Find recipes that match the ingredients you still have.' },
 	FEATURE_WUERFELN: { label: 'Roll the dice', help: 'Get random recipe suggestions on the home page.' },
-	PUBLIC_RECIPES: { label: 'Public recipe page', help: 'Finished recipes can be read without signing in at /oeffentlich.' },
+	PUBLIC_RECIPES: { label: 'Public recipe page', help: 'Shared recipes can be read without signing in at /oeffentlich, with a “Share publicly” button on the recipe.' },
 	FEATURE_POCKETID: { label: 'Sign-in via PocketID', help: 'Sign in via an OpenID Connect provider, e.g. with a passkey.' },
 	FEATURE_MEALIE: { label: 'Import recipes from Mealie', help: 'Import recipes from an existing Mealie installation.' },
 	FEATURE_WOCHENPLAN: { label: 'Meal plan', help: 'Plan recipes for the week, with ingredients per day.' },
@@ -98,6 +98,11 @@ const FIELDS_EN: Record<string, FieldEn> = {
 	},
 	BACKUP_TIME: { label: 'Time', help: 'In the server’s time zone, usually UTC in the container (TZ variable).' },
 	BACKUP_KEEP_DAYS: { label: 'Keep (days)', help: 'Older database copies are deleted, photos stay.' },
+	PUBLIC_SCOPE: {
+		label: 'Which recipes?',
+		help: 'Everyone can share single recipes with “Share publicly” on the recipe.',
+		options: { '': 'Only shared ones', alle: 'All, including future and unchecked ones' }
+	},
 	PUBLIC_PHOTOS: {
 		label: 'Show photos',
 		options: { '': 'No photos', '1': 'Photos of the finished dish', alle: 'All photos, including those of the originals' }
