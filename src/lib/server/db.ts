@@ -305,7 +305,20 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 		EXISTS (SELECT 1 FROM recipe_photos p WHERE p.recipe_id = r.id)
 		OR EXISTS (SELECT 1 FROM jobs j WHERE j.recipe_id = r.id AND j.type = 'import')
 		OR EXISTS (SELECT 1 FROM mealie_imports m WHERE m.recipe_id = r.id));
-	`
+	`,
+	// 17: Einzelne Rezepte öffentlich freigeben. Wer die öffentliche Seite schon nutzt, behält „alle Rezepte“;
+	// überall sonst gilt „nur freigegebene“ (PUBLIC_SCOPE leer).
+	(db) => {
+		db.exec(`
+			ALTER TABLE recipes ADD COLUMN public_at TEXT; -- NULL = nicht freigegeben
+			ALTER TABLE recipes ADD COLUMN public_by_id INTEGER REFERENCES persons(id);
+		`);
+		const inUse = db.prepare('SELECT 1 FROM persons LIMIT 1').get();
+		const row = db.prepare(`SELECT value FROM settings WHERE key = 'env:PUBLIC_RECIPES'`).get() as { value: string } | undefined;
+		if (inUse && ['1', 'true'].includes(row?.value ?? process.env.PUBLIC_RECIPES ?? '')) {
+			db.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('env:PUBLIC_SCOPE', 'alle')`).run();
+		}
+	}
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

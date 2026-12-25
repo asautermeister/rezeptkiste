@@ -5,6 +5,7 @@ import { savePhoto } from '#lib/server/photos.ts';
 import { bakeLogCount, runningBakes } from '#lib/server/bakes.ts';
 import { featureEnabled } from '#lib/server/features.ts';
 import { config } from '#lib/server/config.ts';
+import { publicEnabled, shareRecipe, shareState, unshareRecipe } from '#lib/server/public.ts';
 import { deleteRecipe, getRecipe, hasImportVersion, missingLanguages, neighbors, setDishPhoto, setRecipeStatus, viewLang } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -25,6 +26,8 @@ export const load: PageServerLoad = ({ params, url, locals }) => {
 		baked: featureEnabled('backen') ? bakeLogCount(locals.user!.id, recipe.id) : 0,
 		/** eigene laufende Backvorgänge (auch zu anderen Rezepten) – zum Wechseln oben auf der Seite */
 		bakes: featureEnabled('backen') ? runningBakes(locals.user!.id) : [],
+		/** öffentliche Seite: ist das Rezept freigegeben? null = Seite ist aus */
+		share: shareState(recipe.id),
 		canRetry: canRetry(recipe.id, recipe.photos.length),
 		...neighbors(recipe.id, lang ?? locals.user!.lang)
 	};
@@ -61,6 +64,15 @@ export const actions: Actions = {
 		} catch (err) {
 			return fail(400, { dishError: err instanceof Error ? err.message : 'Upload fehlgeschlagen.' });
 		}
+	},
+	/** Rezept ohne Anmeldung lesbar machen (alle Personen dürfen das) */
+	publish: ({ params, locals }) => {
+		if (!publicEnabled()) error(404);
+		if (!shareRecipe(Number(params.id), locals.user!.id)) return fail(400, { shareFailed: true });
+	},
+	unpublish: ({ params }) => {
+		if (!publicEnabled()) error(404);
+		unshareRecipe(Number(params.id));
 	},
 	removeDish: ({ params, locals }) => {
 		const id = Number(params.id);

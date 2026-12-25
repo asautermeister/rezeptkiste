@@ -73,11 +73,12 @@ export const config = {
 		const v = s('UI_LANGUAGE');
 		return isUiLang(v) ? v : DEFAULT_UI_LANG;
 	},
-	/** Alle Rezepte ohne Anmeldung lesbar unter /oeffentlich; null = aus.
+	/** Rezepte ohne Anmeldung lesbar unter /oeffentlich; null = aus.
+	 *  all: alle fertigen Rezepte, sonst nur einzeln freigegebene
 	 *  photos: none = nur Text, dish = Fotos vom fertigen Gericht, all = auch Fotos der Vorlagen */
 	get publicRecipes() {
 		if (!on(s('PUBLIC_RECIPES'))) return null;
 		const p = s('PUBLIC_PHOTOS');
-		return { photos: (p === 'alle' ? 'all' : on(p) ? 'dish' : 'none') as 'none' | 'dish' | 'all' };
+		return { all: s('PUBLIC_SCOPE') === 'alle', photos: (p === 'alle' ? 'all' : on(p) ? 'dish' : 'none') as 'none' | 'dish' | 'all' };
 	}
 };

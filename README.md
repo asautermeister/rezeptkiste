@@ -44,7 +44,7 @@ Jede lässt sich in der Verwaltung ein- und ausschalten. Mehr dazu unter [Funkti
 | 🎲 **Würfeln** | „Was koche ich heute?“ schlägt ein Hauptgericht vor | an |
 | 📅 **Wochenplan** | Rezepte auf Tage verteilen, mit Portionen | aus |
 | 🛒 **Einkaufsliste** | aus Wochenplan oder Rezepten, zum Abhaken und Teilen | aus |
-| 🌍 **Öffentliche Seite** | Rezepte ohne Anmeldung lesbar machen | aus |
+| 🌍 **Öffentliche Seite** | einzelne oder alle Rezepte ohne Anmeldung lesbar machen und teilen | aus |
 | 🔑 **PocketID** | Anmelden über OpenID Connect, z. B. mit Passkey | aus |
 | 📥 **Mealie-Import** | vorhandene Rezepte aus [Mealie](https://mealie.io) übernehmen | aus |
 | 📄 **JSON-Datei** | viele Rezepte auf einmal [importieren und exportieren](docs/rezepte-json.md) | aus |

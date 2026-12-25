@@ -10,6 +10,7 @@
 	import { fetchPdf, shareOrDownload } from '#lib/pdf-share.ts';
 	import { TAG_GROUPS, tagGroup } from '#lib/tags.ts';
 	import { formatClock, isRinging, remaining, startTimer, stopTimer, timerFor } from '#lib/timers.svelte.ts';
+	import PublicShare from '#lib/components/PublicShare.svelte';
 	import BakeBar from '#lib/components/BakeBar.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Photos from '#lib/components/Photos.svelte';
@@ -73,6 +74,7 @@
 		return `/rezept/${r.id}/pdf${qs ? `?${qs}` : ''}`;
 	});
 	let shareBusy = $state(false);
+	let publicShare = $state<ReturnType<typeof PublicShare>>();
 
 	// Einplanen: die nächsten zwei Wochen ab heute (Ortszeit des Browsers)
 	let planning = $state(false);
@@ -422,6 +424,11 @@
 						<span aria-hidden="true">🛒</span>{t('shop.fromRecipe')}
 					</a>
 				{/if}
+				{#if data.share && (r.status === 'ready' || r.status === 'review')}
+					<button type="button" class="small" onclick={() => publicShare?.start()}>
+						<span aria-hidden="true">🌍</span>{t('pubshare.publicly')}
+					</button>
+				{/if}
 				{#if techie.on}
 					<button type="button" class="small techie-toggle" aria-pressed={asTable} onclick={() => (asTable = !asTable)}>
 						<Icon name="grid" size={18} />{t('recipe.table')}
@@ -429,6 +436,11 @@
 				{/if}
 				{#if shareError}<span class="error" role="alert">{shareError}</span>{/if}
 			</div>
+			{#if data.share}
+				{#key r.id}
+					<PublicShare bind:this={publicShare} id={r.id} title={r.title} share={data.share} review={r.status === 'review'} fromWeb={!!r.source_url} />
+				{/key}
+			{/if}
 			{#if planning && data.features.wochenplan}
 				<form method="POST" action="/wochenplan?/add" class="plan-form">
 					<input type="hidden" name="recipe" value={r.id} />

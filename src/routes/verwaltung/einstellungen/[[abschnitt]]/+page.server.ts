@@ -6,7 +6,7 @@ import { resetSetting, safeMode, saveSetting, setting, settingSource } from '#li
 import { hasDefault, hiddenSections, switchOn } from '#lib/server/features.ts';
 import { config } from '#lib/server/config.ts';
 import { enqueueMealieImport, enqueueTranslateAll, lastMealieRun, lastTranslateAllError, mealieRunning, translateAllRunning } from '#lib/server/jobs.ts';
-import { publicEnabled } from '#lib/server/public.ts';
+import { publicEnabled, sharedRecipes, unshareRecipe } from '#lib/server/public.ts';
 import { recipesToTranslate } from '#lib/server/recipes.ts';
 import { settingSections } from '#lib/i18n/settings.ts';
 import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
@@ -78,6 +78,8 @@ export const load: PageServerLoad = ({ locals, url, params }) => {
 		/** Abschluss der Einrichtung: leere Kiste mit Beispielen füllen */
 		offerExamples: !!setup && !setup.next && exampleStatus().offer,
 		publicOn: section === 'oeffentlich' && publicEnabled(),
+		/** Einzeln freigegebene Rezepte, zum Zurücknehmen; null = es sind ohnehin alle öffentlich */
+		shared: section === 'oeffentlich' && config.publicRecipes && !config.publicRecipes.all ? sharedRecipes() : null,
 		safeMode: safeMode(),
 		callbackUrl: `${url.origin}/login/oidc/callback`,
 		linked: !!getAccount(locals.user.id)?.oidc_sub
@@ -187,6 +189,11 @@ export const actions: Actions = {
 		const next = form.get('weiter');
 		if (next) redirect(303, safeNext(String(next)));
 		return { section: section.id, saved: changes.size };
+	},
+	unpublish: async ({ request, locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		unshareRecipe(Number((await request.formData()).get('recipe')));
+		return { section: 'oeffentlich' };
 	},
 	mealie: ({ locals }) => {
 		if (locals.user?.role !== 'admin') error(403);

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t, uiLang } from '#lib/i18n/t.ts';
+	import { t, uiLang, uiLocale } from '#lib/i18n/t.ts';
 	import { msg } from '#lib/i18n/messages.ts';
 	import { settingSections } from '#lib/i18n/settings.ts';
 	import { enhance } from '$app/forms';
@@ -177,7 +177,7 @@
 	<p class="intro">{s.intro}</p>
 	{#if s.id === 'oeffentlich' && data.publicOn}
 		<p>
-			{t('admin.publicOn')} <a href="/oeffentlich">/oeffentlich</a>. {t('admin.publicNoEdit')}
+			{#if data.shared}<a href="/oeffentlich">{t('admin.publicOpen')}</a>{:else}{t('admin.publicOn')} <a href="/oeffentlich">/oeffentlich</a>.{/if}
 		</p>
 	{/if}
 	{#if s.id === 'pocketid'}
@@ -278,6 +278,29 @@
 			{/if}
 		</section>
 	{/if}
+	{#if s.id === 'oeffentlich' && !data.setup && data.shared}
+		<section class="card extra">
+			<h2>{t('pubshare.listTitle')}</h2>
+			{#if data.shared.length}
+				<ul class="shared">
+					{#each data.shared as r (r.id)}
+						<li>
+							<span>
+								<a href="/rezept/{r.id}">{r.title || t('recipe.recipe')}</a>
+								<small class="muted">{new Date(r.at.replace(' ', 'T') + 'Z').toLocaleDateString(uiLocale())}{r.by ? ` · ${r.by}` : ''}</small>
+							</span>
+							<form method="POST" action="?/unpublish" use:enhance>
+								<input type="hidden" name="recipe" value={r.id} />
+								<button class="small" aria-label={t('pubshare.stopFor', r.title)}>{t('pubshare.stop')}</button>
+							</form>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="muted">{t('pubshare.listEmpty')}</p>
+			{/if}
+		</section>
+	{/if}
 	{#if s.id === 'mealie' && !data.setup}
 		<section class="card extra">
 			<h2>{t('admin.mealie')}</h2>
@@ -329,6 +352,28 @@
 	.extra h2,
 	.extra p {
 		margin: 0;
+	}
+	.shared {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.75rem;
+	}
+	.shared li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+	}
+	.shared small {
+		display: block;
+	}
+	.shared a {
+		overflow-wrap: anywhere;
+	}
+	.shared button {
+		white-space: nowrap;
 	}
 	.callback code {
 		overflow-wrap: anywhere;

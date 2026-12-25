@@ -47,7 +47,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			{ key: 'FEATURE_BACKEN', label: 'Brot backen', help: 'Backvorgänge mit Phasen und Weckern, Backbuch mit Fotos.', type: 'bool', defaultOn: true },
 			{ key: 'FEATURE_RESTE', label: 'Restekiste', help: 'Rezepte finden, die zu den Zutaten passen, die noch da sind.', type: 'bool', defaultOn: true },
 			{ key: 'FEATURE_WUERFELN', label: 'Würfeln', help: 'Auf der Startseite zufällige Rezepte vorschlagen lassen.', type: 'bool', defaultOn: true },
-			{ key: 'PUBLIC_RECIPES', label: 'Öffentliche Rezeptseite', help: 'Fertige Rezepte ohne Anmeldung unter /oeffentlich lesbar.', type: 'bool' },
+			{ key: 'PUBLIC_RECIPES', label: 'Öffentliche Rezeptseite', help: 'Freigegebene Rezepte ohne Anmeldung unter /oeffentlich lesbar, mit Knopf „Öffentlich teilen“ am Rezept.', type: 'bool' },
 			{
 				key: 'FEATURE_POCKETID',
 				label: 'Anmeldung über PocketID',
@@ -180,8 +180,18 @@ export const SETTING_SECTIONS: SettingSection[] = [
 		feature: 'PUBLIC_RECIPES',
 		title: 'Öffentliche Rezeptseite',
 		intro:
-			'Auf Wunsch sind alle fertigen Rezepte ohne Anmeldung unter /oeffentlich lesbar – als schlichte Seite zum Teilen und Drucken, ohne Bearbeiten und ohne Namen der Familienmitglieder. Suchmaschinen bleiben draußen, aber wer den Link kennt, kann alles lesen.',
+			'Freigegebene Rezepte sind ohne Anmeldung unter /oeffentlich lesbar – als schlichte Seite zum Teilen und Drucken, ohne Bearbeiten und ohne Namen der Familienmitglieder. Suchmaschinen bleiben draußen, aber wer den Link kennt, kann alle öffentlichen Rezepte lesen.',
 		fields: [
+			{
+				key: 'PUBLIC_SCOPE',
+				label: 'Welche Rezepte?',
+				help: 'Einzeln freigeben können alle Personen, mit „Öffentlich teilen“ am Rezept.',
+				type: 'select',
+				options: [
+					{ value: '', label: 'Nur freigegebene' },
+					{ value: 'alle', label: 'Alle, auch künftige und noch ungeprüfte' }
+				]
+			},
 			{
 				key: 'PUBLIC_PHOTOS',
 				label: 'Fotos zeigen',

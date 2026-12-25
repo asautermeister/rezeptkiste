@@ -5,11 +5,48 @@ import { db } from './db.ts';
 import { getRecipe, listRecipes } from './recipes.ts';
 
 /**
- * Öffentliche Leseansicht (PUBLIC_RECIPES=1): alle fertigen Rezepte ohne Anmeldung, nur lesen.
+ * Öffentliche Leseansicht (PUBLIC_RECIPES=1): freigegebene Rezepte ohne Anmeldung, nur lesen – mit
+ * PUBLIC_SCOPE=alle alle fertigen. Jede Ausgabe (Liste, Rezept, Foto) prüft über visible().
  * Gibt bewusst nur Rezeptinhalt heraus – keine Namen der Erfasser, keinen Rohtext der Erkennung.
  */
 
-const VISIBLE = `status IN ('ready', 'review')`;
+/** SQL-Bedingung: Welche Rezepte dürfen ohne Anmeldung zu sehen sein? (Tabelle recipes als r) */
+const visible = () => `r.status IN ('ready', 'review')${config.publicRecipes?.all ? '' : ' AND r.public_at IS NOT NULL'}`;
+
+const isVisible = (id: number) => publicEnabled() && !!db().prepare(`SELECT 1 FROM recipes r WHERE r.id = ? AND ${visible()}`).get(id);
+
+/** Stand der Freigabe für die Rezeptseite; null = öffentliche Seite ist aus */
+export function shareState(id: number) {
+	if (!config.publicRecipes) return null;
+	const r = db().prepare('SELECT r.public_at, p.name FROM recipes r LEFT JOIN persons p ON p.id = r.public_by_id WHERE r.id = ?').get(id) as
+		| { public_at: string | null; name: string | null }
+		| undefined;
+	return { all: config.publicRecipes.all, shared: !!r?.public_at, by: r?.public_at ? r.name : null, photos: publicPhotoMode() };
+}
+
+/** Freigeben – nur fertige oder noch ungeprüfte Rezepte. Erneutes Freigeben ändert nichts. */
+export function shareRecipe(id: number, personId: number): boolean {
+	db()
+		.prepare(`UPDATE recipes SET public_at = datetime('now'), public_by_id = ? WHERE id = ? AND public_at IS NULL AND status IN ('ready', 'review')`)
+		.run(personId, id);
+	return !!db().prepare('SELECT 1 FROM recipes WHERE id = ? AND public_at IS NOT NULL').get(id);
+}
+
+export function unshareRecipe(id: number) {
+	db().prepare('UPDATE recipes SET public_at = NULL, public_by_id = NULL WHERE id = ?').run(id);
+}
+
+/** Alle freigegebenen Rezepte für die Verwaltung, neueste zuerst */
+export function sharedRecipes() {
+	return db()
+		.prepare(
+			`SELECT r.id, COALESCE(c.title, '') AS title, r.public_at AS at, p.name AS by FROM recipes r
+			 LEFT JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
+			 LEFT JOIN persons p ON p.id = r.public_by_id
+			 WHERE r.public_at IS NOT NULL ORDER BY r.public_at DESC, r.id DESC`
+		)
+		.all() as { id: number; title: string; at: string; by: string | null }[];
+}
 
 export function publicEnabled() {
 	return !!config.publicRecipes;
@@ -41,9 +78,10 @@ export function publicList(opts: { q?: string; course?: Course } = {}): PublicLi
 					)
 				)
 			: null;
+	const ids = new Set((db().prepare(`SELECT r.id FROM recipes r WHERE ${visible()}`).all() as { id: number }[]).map((r) => r.id));
 	// Ohne Anmeldung gibt es keine eigene Sprache: die erste eingestellte
 	return listRecipes({ q: opts.q, courses: opts.course ? [opts.course] : undefined, sort: 'az', lang: config.recipeLanguages[0] })
-		.filter((r) => r.status === 'ready' || r.status === 'review')
+		.filter((r) => ids.has(r.id))
 		.map((r) => ({
 			id: r.id,
 			title: r.title,
@@ -75,8 +113,9 @@ export interface PublicRecipe {
 }
 
 export function publicRecipe(id: number): PublicRecipe | null {
+	if (!isVisible(id)) return null;
 	const r = getRecipe(id, config.recipeLanguages[0]);
-	if (!r || (r.status !== 'ready' && r.status !== 'review')) return null;
+	if (!r) return null;
 	const mode = publicPhotoMode();
 	const photos: number[] = [];
 	if (mode !== 'none' && r.dish_photo_id) photos.push(r.dish_photo_id);
@@ -106,13 +145,13 @@ export function publicRecipe(id: number): PublicRecipe | null {
 export function isPublicPhoto(photoId: number) {
 	const mode = publicPhotoMode();
 	if (mode === 'none') return false;
-	const asDish = db().prepare(`SELECT 1 FROM recipes WHERE dish_photo_id = ? AND ${VISIBLE} LIMIT 1`).get(photoId);
+	const asDish = db().prepare(`SELECT 1 FROM recipes r WHERE r.dish_photo_id = ? AND ${visible()} LIMIT 1`).get(photoId);
 	if (asDish) return true;
 	if (mode !== 'all') return false;
 	return !!db()
 		.prepare(
 			`SELECT 1 FROM recipe_photos rp JOIN recipes r ON r.id = rp.recipe_id JOIN photos p ON p.id = rp.photo_id
-			 WHERE rp.photo_id = ? AND r.${VISIBLE} AND p.mime <> 'application/pdf' LIMIT 1`
+			 WHERE rp.photo_id = ? AND ${visible()} AND p.mime <> 'application/pdf' LIMIT 1`
 		)
 		.get(photoId);
 }

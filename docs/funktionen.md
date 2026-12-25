@@ -61,12 +61,18 @@ da ist, und den Rest als neue Liste speichern, auf eine vorhandene setzen, teile
 
 ## Öffentliche Rezeptseite
 
-Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung
-lesbar – als schlichtes HTML ohne JavaScript, mit Suche, Gang-Filter und Druckansicht. Bearbeiten geht dort nicht,
+Mit `PUBLIC_RECIPES=1` (oder unter *Verwaltung → Funktionen*) bekommt jedes Rezept den Knopf **Öffentlich teilen**.
+Er gibt das Rezept nach einer Rückfrage frei und öffnet am Handy gleich das Teilen-Menü, sonst steht der Link zum
+Kopieren da. Freigeben und zurücknehmen dürfen alle Personen. Was freigegeben ist, steht unter
+*Verwaltung → Öffentliche Seite*. Mit `PUBLIC_SCOPE=alle` sind dagegen alle fertigen und noch ungeprüften Rezepte
+öffentlich, auch künftige. War die Seite schon vor dieser Auswahl eingeschaltet, bleibt es beim Update bei „alle“.
+
+Öffentliche Rezepte sind unter `/oeffentlich` ohne Anmeldung lesbar – als schlichtes HTML ohne JavaScript, mit Suche, Gang-Filter und Druckansicht. Bearbeiten geht dort nicht,
 Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur, wenn `PUBLIC_PHOTOS` gesetzt ist:
 `1` zeigt Fotos vom fertigen Gericht, `alle` auch die Fotos der Vorlagen (z. B. handgeschriebene Karten);
 Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
-wer den Link kennt, kann aber alles lesen.
+wer den Link kennt, kann aber alle öffentlichen Rezepte lesen. Nach dem Zurücknehmen ist das Rezept sofort weg,
+Fotos können Browser noch bis zu eine Stunde zwischengespeichert haben.
 
 ## Rezepte aus Mealie übernehmen
 
