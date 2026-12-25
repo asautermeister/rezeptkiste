@@ -3,6 +3,12 @@ import { COURSES } from './course.ts';
 import { VOCAB_TAGS } from './tags.ts';
 import { UNIT_CODES } from './units.ts';
 
+/** Quellenlinks werden anklickbar: nur http(s), alles andere (z. B. „javascript:“ aus einem Import) fällt weg. */
+export const webUrl = (v: string | null | undefined): string | null => {
+	const s = v?.trim() ?? '';
+	return /^https?:\/\/\S+$/i.test(s) ? s : null;
+};
+
 export const IngredientSchema = z.object({
 	group: z.string().nullable().describe('Zwischenüberschrift, z. B. "Für den Teig"; null wenn keine'),
 	qty: z.number().nullable().describe('Menge als Zahl (Brüche dezimal, ½ = 0.5); null wenn keine Zahl angegeben'),

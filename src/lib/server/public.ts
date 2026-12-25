@@ -60,12 +60,84 @@ export function isPublicPath(path: string) {
 	return publicEnabled() && (path === '/oeffentlich' || path.startsWith('/oeffentlich/'));
 }
 
+/** Was die öffentliche Seite betrifft: gehört zu diesem Server und kommt nicht aus einem Backup zurück. */
+const PUBLIC_SETTINGS = ['env:PUBLIC_RECIPES', 'env:PUBLIC_SCOPE', 'env:PUBLIC_PHOTOS'];
+
+/** Einstellungen und Freigaben merken, bevor ein Backup die Datenbank ersetzt */
+export function savePublicState() {
+	return {
+		settings: db().prepare('SELECT key, value FROM settings WHERE key IN (SELECT value FROM json_each(?))').all(JSON.stringify(PUBLIC_SETTINGS)) as {
+			key: string;
+			value: string;
+		}[],
+		shared: db()
+			.prepare(
+				`SELECT r.id, r.created_at, r.public_at, r.public_by_id AS by_id, p.name AS by_name
+				 FROM recipes r LEFT JOIN persons p ON p.id = r.public_by_id WHERE r.public_at IS NOT NULL`
+			)
+			.all() as { id: number; created_at: string; public_at: string; by_id: number | null; by_name: string | null }[]
+	};
+}
+
+/**
+ * Nach dem Einspielen: Es gilt weiter, was hier zuletzt eingestellt und freigegeben war. Sonst wären zurückgenommene
+ * Rezepte wieder öffentlich – bei Backups von vor der Auswahl sogar alle. Rezepte erkennen wir an Nummer und
+ * Anlagezeit: Ein Backup von einem anderen Server hat unter derselben Nummer ein anderes Rezept.
+ */
+export function restorePublicState(before: ReturnType<typeof savePublicState>) {
+	const d = db();
+	d.transaction(() => {
+		d.prepare('DELETE FROM settings WHERE key IN (SELECT value FROM json_each(?))').run(JSON.stringify(PUBLIC_SETTINGS));
+		const set = d.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
+		for (const s of before.settings) set.run(s.key, s.value);
+		d.prepare('UPDATE recipes SET public_at = NULL, public_by_id = NULL').run();
+		const share = d.prepare(
+			'UPDATE recipes SET public_at = ?, public_by_id = (SELECT id FROM persons WHERE id = ? AND name = ?) WHERE id = ? AND created_at = ?'
+		);
+		for (const r of before.shared) share.run(r.public_at, r.by_id, r.by_name, r.id, r.created_at);
+	})();
+}
+
 export interface PublicListItem {
 	id: number;
 	title: string;
 	course: Course | null;
 	origin: string | null;
 	photo: number | null;
+}
+
+/** Vergleichbar machen wie der Suchindex (unicode61): klein, ohne Akzente, Wörter durch Leerzeichen getrennt */
+const words = (s: string) => ` ${s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
+/**
+ * Steht das Gesuchte in dem, was die öffentliche Seite zeigt? Der Suchindex kennt auch die Fundstelle und
+ * veraltete Übersetzungen – darüber ließe sich sonst erraten, was dort steht.
+ */
+function publicMatch(q: string) {
+	const terms = q.split(/\s+/).map((w) => words(w).trimEnd()).filter(Boolean);
+	const content = db().prepare(
+		`SELECT c.title, c.description, c.ingredients, c.steps, c.notes FROM recipe_content c
+		 JOIN recipe_content o ON o.recipe_id = c.recipe_id AND o.is_original = 1
+		 WHERE c.recipe_id = ? AND (c.is_original = 1 OR c.source_hash = o.source_hash)`
+	);
+	const tags = db().prepare('SELECT t.key FROM recipe_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.recipe_id = ?').pluck();
+	return (r: { id: number; origin: string | null }) => {
+		const rows = content.all(r.id) as { title: string; description: string | null; ingredients: string; steps: string; notes: string | null }[];
+		const text = words(
+			[
+				r.origin,
+				...(tags.all(r.id) as string[]),
+				...rows.flatMap((c) => [
+					c.title,
+					c.description,
+					...(JSON.parse(c.ingredients) as Ingredient[]).map((i) => `${i.item} ${i.note ?? ''}`),
+					...(JSON.parse(c.steps) as Step[]).map((s) => s.text),
+					c.notes
+				])
+			].join('\n')
+		);
+		return terms.every((t) => text.includes(t));
+	};
 }
 
 export function publicList(opts: { q?: string; course?: Course } = {}): PublicListItem[] {
@@ -79,9 +151,10 @@ export function publicList(opts: { q?: string; course?: Course } = {}): PublicLi
 				)
 			: null;
 	const ids = new Set((db().prepare(`SELECT r.id FROM recipes r WHERE ${visible()}`).all() as { id: number }[]).map((r) => r.id));
+	const match = opts.q ? publicMatch(opts.q) : () => true;
 	// Ohne Anmeldung gibt es keine eigene Sprache: die erste eingestellte
 	return listRecipes({ q: opts.q, courses: opts.course ? [opts.course] : undefined, sort: 'az', lang: config.recipeLanguages[0] })
-		.filter((r) => ids.has(r.id))
+		.filter((r) => ids.has(r.id) && match(r))
 		.map((r) => ({
 			id: r.id,
 			title: r.title,

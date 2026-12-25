@@ -12,6 +12,10 @@ gespeicherte API-Keys sind nur mit demselben `SESSION_SECRET` lesbar. Hat die Ap
 [selbst erzeugt](einstellungen.md#das-geheimnis-session_secret), steht es in `session-secret` im Datenordner und fehlt
 im Backup mit Absicht: für einen Umzug getrennt aufheben.
 
+Was [öffentlich](funktionen.md#öffentliche-rezeptseite) ist, kommt **nicht** aus dem Backup zurück: Es gelten weiter die
+Einstellungen und Freigaben, die der Server vor dem Einspielen hatte. So wird nichts wieder öffentlich, was inzwischen
+zurückgenommen ist. Nach einem Umzug auf einen neuen Server die Seite dort einschalten und die Rezepte neu freigeben.
+
 **Auf dem Server** macht der Container `backup` jede Nacht (Standard 03:30, `BACKUP_TIME`):
 - eine konsistente Kopie der Datenbank nach `backups/db/` (gzip, `BACKUP_KEEP_DAYS` = 30 Tage aufbewahrt)
 - eine inkrementelle Kopie aller Fotos nach `backups/photos/`
@@ -59,4 +63,5 @@ Ein schon laufender Backup-Container verschwindet mit `docker compose rm -sf bac
 **Wiederherstellen von Hand:** `docker compose stop app`, dann die gewünschte `rezeptkiste-*.db.gz` entpackt als
 `rezeptkiste.db` und die Fotos nach `photos/` ins Volume `rezeptkiste-data` kopieren, z. B. mit
 `docker run --rm -it -v rezeptkiste-data:/data -v "$PWD/backups":/b alpine sh`,
-danach `docker compose start app`.
+danach `docker compose start app`. Hier gelten danach die Einstellungen und Freigaben aus dem Backup, bei Backups
+von vor Version 1.6.6 mit eingeschalteter öffentlicher Seite also alle Rezepte: *Verwaltung → Öffentliche Seite* prüfen.

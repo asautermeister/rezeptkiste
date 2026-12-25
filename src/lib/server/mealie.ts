@@ -1,5 +1,5 @@
 import type { Course } from '#lib/course.ts';
-import type { Ingredient, Step } from '#lib/recipe.ts';
+import { webUrl, type Ingredient, type Step } from '#lib/recipe.ts';
 import type { UnitCode } from '#lib/units.ts';
 import { config } from './config.ts';
 import { db } from './db.ts';
@@ -266,7 +266,7 @@ export function mealieToInput(r: MealieRecipe): RecipeInput {
 		cook_min: cook,
 		rest_min: null,
 		source_text: 'Mealie',
-		source_url: r.orgURL?.trim() || null,
+		source_url: webUrl(r.orgURL),
 		origin: null,
 		course: guessCourse([...categories, ...tags]),
 		ingredients: ingredients(r),

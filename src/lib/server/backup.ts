@@ -8,6 +8,7 @@ import { activeTokenHashes, installationId } from './api.ts';
 import { closeDb, db, SCHEMA_VERSION } from './db.ts';
 import { jobsBusy } from './jobs.ts';
 import { oidcOnly } from './oidc.ts';
+import { restorePublicState, savePublicState } from './public.ts';
 import { invalidateSettings } from './settings.ts';
 import { resetSetupState } from './setup.ts';
 import { extractTarEntry, readTarIndex, TAR_END, tarHeader, tarPadding } from './tar.ts';
@@ -202,7 +203,8 @@ function checkDb(file: string) {
 			(version >= 13 && !hasTable(d, 'plan_entries')) ||
 			(version >= 14 && !hasTable(d, 'shopping_lists')) ||
 			(version >= 15 && !hasTable(d, 'api_tokens')) ||
-			(version >= 16 && !hasTable(d, 'recipe_imports'))
+			(version >= 16 && !hasTable(d, 'recipe_imports')) ||
+			(version >= 17 && !hasColumn(d, 'recipes', 'public_at'))
 		) {
 			throw new BackupError('Das Backup stammt aus einer anderen Variante der Rezeptkiste und passt nicht zu dieser Datenbank-Version.');
 		}
@@ -293,6 +295,7 @@ export async function restoreUpload(id: string) {
 		const oldMax = sessionMax(db());
 		const oldTokens = activeTokenHashes();
 		const oldInstallation = installationId();
+		const oldPublic = savePublicState();
 		closeDb();
 		fs.renameSync(live, before);
 		for (const ext of ['-wal', '-shm']) fs.rmSync(live + ext, { force: true });
@@ -306,6 +309,8 @@ export async function restoreUpload(id: string) {
 			if (info.version < 15) d.prepare(`UPDATE settings SET value = ? WHERE key = 'installation_id'`).run(oldInstallation);
 			// Zugriffstokens: Nur was bis eben galt, gilt weiter – inzwischen widerrufene kommen nicht zurück
 			d.prepare('DELETE FROM api_tokens WHERE hash NOT IN (SELECT value FROM json_each(?))').run(JSON.stringify(oldTokens));
+			// Öffentlich bleibt nur, was es bis eben war
+			restorePublicState(oldPublic);
 			d.prepare(`UPDATE jobs SET status = 'error', error = 'Durch Backup ersetzt', finished_at = datetime('now') WHERE status IN ('queued', 'running')`).run();
 		} catch (err) {
 			// Zurück zum alten Stand
