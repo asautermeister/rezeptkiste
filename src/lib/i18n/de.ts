@@ -306,6 +306,7 @@ const de = {
 	'common.cancel': "Abbrechen",
 	'edit.ingredient': "Zutat",
 	'edit.step': "Schritt",
+	'edit.saveFailed': "Das Rezept ließ sich nicht speichern. Deine Eingaben sind noch da.",
 	'edit.badQty': (item: string) => `Menge bei „${item}“ nicht lesbar (Beispiele: 250, 1,5, ½, 1/2, 2–3).`,
 	'edit.titleTag': (title: string) => `Bearbeiten: ${title}`,
 	'edit.dishPhoto': "Foto vom Gericht",
