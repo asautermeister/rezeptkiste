@@ -61,6 +61,7 @@
 
 {#if form?.planError}<p class="notice error" role="alert">{form.planError}</p>{/if}
 
+<!-- Die Formulare geben die Woche mit: Ihre Adresse ersetzt die der Seite, sonst käme die aktuelle Woche -->
 <div class="days">
 	{#each data.days as d (d.day)}
 		{@const full = d.entries.length >= data.max}
@@ -90,7 +91,7 @@
 								<a href="/rezept/{e.recipe_id}" class="title">{e.title}</a>
 								<form
 									method="POST"
-									action="?/servings"
+									action="?/servings&woche={data.monday}"
 									use:enhance={() => ({ update }) => update({ reset: false })}
 									class="servings"
 									role="group"
@@ -116,7 +117,7 @@
 									<span class="muted">{e.recipe_servings ? (e.servings_unit ?? t('plan.servings')) : t('plan.times')}</span>
 								</form>
 							</div>
-							<form method="POST" action="?/remove" use:enhance>
+							<form method="POST" action="?/remove&woche={data.monday}" use:enhance>
 								<input type="hidden" name="id" value={e.id} />
 								<button class="link remove" aria-label={t('plan.remove', e.title)} title={t('plan.remove', e.title)}>✕</button>
 							</form>
@@ -141,7 +142,7 @@
 							<input type="search" bind:value={query} placeholder={t('plan.search')} aria-label={t('plan.search')} use:focus />
 							<form
 								method="POST"
-								action="?/add"
+								action="?/add&woche={data.monday}"
 								use:enhance={() =>
 									async ({ update, result }) => {
 										await update();
