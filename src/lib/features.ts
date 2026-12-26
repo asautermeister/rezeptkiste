@@ -29,6 +29,8 @@ export function featureOfPath(path: string): Feature | null {
 	if (path === '/einkaufsliste' || path.startsWith('/einkaufsliste/')) return 'einkaufsliste';
 	if (path.startsWith('/verwaltung/rezepte-json/')) return 'json';
 	if (path.startsWith('/verwaltung/nachtbackup/')) return 'nachtbackup';
+	// Koch-Timer melden die Browser nur für die Schnittstelle
+	if (path === '/timer') return 'api';
 	if (path === '/api' || path.startsWith('/api/') || path === '/verwaltung/schnittstelle') return 'api';
 	return null;
 }

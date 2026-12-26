@@ -127,7 +127,7 @@
 		</button>
 		{#if techieNote}<span class="techie-note" role="status">{techieNote}</span>{/if}
 	</footer>
-	<TimerBar />
+	<TimerBar report={data.reportTimers} />
 {/if}
 
 <style>

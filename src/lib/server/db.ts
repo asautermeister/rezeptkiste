@@ -318,7 +318,21 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 		if (inUse && ['1', 'true'].includes(row?.value ?? process.env.PUBLIC_RECIPES ?? '')) {
 			db.prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('env:PUBLIC_SCOPE', 'alle')`).run();
 		}
-	}
+	},
+	// 18: Koch-Timer, von den Browsern gemeldet – nur für die Schnittstelle und nur, wenn ein Token sie lesen darf
+	`
+	CREATE TABLE cook_timers (
+		id INTEGER PRIMARY KEY AUTOINCREMENT, -- nie neu vergeben: Home Assistant erkennt daran, was schon gemeldet ist
+		person_id INTEGER NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+		key TEXT NOT NULL, -- Kennung aus dem Browser
+		recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+		step INTEGER NOT NULL,
+		seconds INTEGER NOT NULL,
+		started_at INTEGER NOT NULL,
+		ends_at INTEGER NOT NULL,
+		UNIQUE (person_id, key)
+	);
+	`
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

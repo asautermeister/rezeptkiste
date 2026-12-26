@@ -1,10 +1,16 @@
-import { runningTimers } from '#lib/server/api-data.ts';
-import { requireFeature } from '#lib/server/features.ts';
+import { bakeTimers, cookTimers } from '#lib/server/api-data.ts';
+import { featureEnabled, requireFeature } from '#lib/server/features.ts';
 import type { RequestHandler } from './$types';
 
-/** Laufende Backphasen aller Personen; `now` gleicht abweichende Uhren aus. */
-export const GET: RequestHandler = ({ url }) => {
+/** Laufende Backphasen und Koch-Timer aller Personen, je nach Bereichen des Tokens; `now` gleicht abweichende Uhren aus. */
+export const GET: RequestHandler = ({ url, locals }) => {
 	requireFeature('api');
-	requireFeature('backen');
-	return Response.json({ now: new Date().toISOString(), timers: runningTimers(url.origin) });
+	const scopes = locals.apiScopes ?? [];
+	const timers = [
+		...(scopes.includes('backen') && featureEnabled('backen') ? bakeTimers(url.origin) : []),
+		...(scopes.includes('kochen') ? cookTimers(url.origin) : [])
+	];
+	// ISO-Zeiten in UTC lassen sich als Text sortieren
+	timers.sort((a, b) => (a.ends_at < b.ends_at ? -1 : a.ends_at > b.ends_at ? 1 : 0));
+	return Response.json({ now: new Date().toISOString(), timers });
 };

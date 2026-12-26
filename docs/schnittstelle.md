@@ -3,7 +3,8 @@
 [← Zurück zur Übersicht](../README.md)
 
 Über `/api/v1/` können andere Programme aus der Rezeptkiste lesen. Gedacht ist sie vor allem für Home Assistant.
-Eine eigene Integration für Home Assistant ist geplant, bis dahin geht es mit der [REST-Integration](#home-assistant).
+Dafür gibt es eine [eigene Integration](https://github.com/asautermeister/rezeptkiste-homeassistant), ohne sie geht es mit der
+[REST-Integration](#home-assistant).
 
 ## Einschalten
 
@@ -12,8 +13,8 @@ Eine eigene Integration für Home Assistant ist geplant, bis dahin geht es mit d
    also eins mit allen Bereichen, die es anzeigen soll. Es wird nur einmal angezeigt.
 
 Für jedes Token legst du fest, was es lesen darf: Wochenplan, neueste Einkaufsliste, laufende Backvorgänge,
-Rezeptvorschlag und Status. Bei den
-Backvorgängen sind es die **aller Personen, mit Namen**. In der App selbst sieht weiterhin jede Person nur die eigenen.
+Koch-Timer, Rezeptvorschlag und Status. Bei Backvorgängen und Koch-Timern sind es die **aller Personen, mit Namen**. In der App
+selbst sieht weiterhin jede Person nur die eigenen.
 Die Bereiche lassen sich nachträglich nicht ändern; dafür legst du ein neues Token an.
 
 ## Anfragen
@@ -28,7 +29,7 @@ curl -H "Authorization: Bearer rezeptkiste_…" https://rezepte.example.org/api/
 |---|---|
 | `GET /api/v1/info` | feste Kennung der Installation, Version der App und der Schnittstelle, freigegebene Bereiche, eingeschaltete Funktionen |
 | `GET /api/v1/wochenplan?von=…&bis=…` | Wochenplan, höchstens 92 Tage. Ohne Angabe heute und die 6 Tage danach |
-| `GET /api/v1/timer` | laufende Backphasen aller Personen, die früheste zuerst |
+| `GET /api/v1/timer` | laufende Backphasen und Koch-Timer aller Personen, der früheste zuerst |
 | `GET /api/v1/einkaufsliste` | die neueste Einkaufsliste mit allen Einträgen |
 | `GET /api/v1/vorschlag?veg=1&schnell=1` | ein zufälliges Hauptgericht, bei jedem Abruf neu |
 | `GET /api/v1/status` | offene Probleme, letztes Backup, Zahl der Rezepte |
@@ -80,7 +81,11 @@ Installation. `servings` ist die geplante Menge, sonst die aus dem Rezept.
 
 ### Timer
 
-Bisher nur Backphasen (`kind` ist `bake`), Koch-Timer sollen folgen. Zu jedem Backvorgang gibt es die gerade laufende
+Zwei Arten, zu unterscheiden an `kind`: Backphasen (`bake`, Bereich *Backen*) und Koch-Timer aus den Rezeptschritten (`cook`,
+Bereich *Koch-Timer*). Das Token bekommt nur die Arten, deren Bereich es lesen darf. Weitere Arten können dazukommen:
+Überspringe, was du nicht kennst.
+
+**Backphasen:** Zu jedem Backvorgang gibt es die gerade laufende
 Phase. Ist sie abgelaufen, bleibt sie stehen, bis jemand in der App weiterschaltet: Vergleiche also `ends_at` mit
 `now`. Wird die Restzeit geändert, ändert sich `ends_at`, die `id` bleibt. Ist das Rezept gelöscht, sind `id` und `url` darin
 `null`. Backvorgänge gesperrter Personen fehlen.
@@ -102,6 +107,28 @@ Phase. Ist sie abgelaufen, bleibt sie stehen, bis jemand in der App weiterschalt
       "ends_at": "2026-12-23T18:05:00.000Z"
     }
   ]
+}
+```
+
+**Koch-Timer** laufen im Browser. Er meldet Start, „+1“ und Ende an den Server, aber nur, solange es ein gültiges Token mit dem
+Bereich *Koch-Timer* gibt. Ohne Netz läuft der Timer normal weiter, die Meldung kommt nach. Ein abgelaufener bleibt stehen, bis
+ihn jemand ausschaltet, höchstens 10 Minuten. `step` ist der Schritt im Rezept, `seconds` die eingestellte Dauer. `phase`,
+`phases` und `next` sind hier immer `null`.
+
+```json
+{
+  "id": "cook-31",
+  "kind": "cook",
+  "label": "Schritt 3",
+  "person": "Bernd",
+  "recipe": { "id": 9, "title": "Nudelauflauf", "url": "https://rezepte.example.org/rezept/9" },
+  "step": 3,
+  "seconds": 600,
+  "phase": null,
+  "phases": null,
+  "next": null,
+  "started_at": "2026-12-23T17:18:00.000Z",
+  "ends_at": "2026-12-23T17:28:00.000Z"
 }
 ```
 
@@ -185,7 +212,10 @@ Fehler kommen immer als JSON, z. B. `{ "error": { "code": "unauthorized", "messa
 
 ## Home Assistant
 
-Mit der eingebauten [REST-Integration](https://www.home-assistant.io/integrations/rest/), geprüft mit Home Assistant
+Am einfachsten mit der [eigenen Integration](https://github.com/asautermeister/rezeptkiste-homeassistant): Kalender, Sensoren und
+Ereignisse ohne YAML. Koch-Timer zeigt sie ab Version 0.3.0.
+
+Ohne sie geht es mit der eingebauten [REST-Integration](https://www.home-assistant.io/integrations/rest/), geprüft mit Home Assistant
 2026.11 und 2026.12. In die `secrets.yaml`:
 
 ```yaml
@@ -211,7 +241,7 @@ rest:
     sensor:
       - name: Backphase
         availability: "{{ value_json.timers is defined }}"
-        value_template: "{{ value_json.timers | map(attribute='label') | first | default('keine') }}"
+        value_template: "{{ value_json.timers | selectattr('kind', 'eq', 'bake') | map(attribute='label') | first | default('keine') }}"
         json_attributes:
           - timers
   - resource: https://rezepte.example.org/api/v1/einkaufsliste

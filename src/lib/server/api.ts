@@ -6,6 +6,7 @@
 import crypto from 'node:crypto';
 import type { RequestEvent } from '@sveltejs/kit';
 import { API_SCOPES, isApiScope, type ApiScope } from '#lib/api-scopes.ts';
+import { FEATURES, type Feature } from '#lib/features.ts';
 import { db } from './db.ts';
 import { featureEnabled } from './features.ts';
 import { rateLimiter } from './session.ts';
@@ -15,17 +16,19 @@ export const API_VERSION = 1;
 export const MAX_TOKENS = 20;
 const MAX_NAME = 60;
 /**
- * Welche Adresse braucht welchen Bereich? null = jedes gültige Token. Was hier fehlt, antwortet mit 404 –
+ * Welche Adresse braucht welchen Bereich? null = jedes gültige Token, mehrere = einer davon genügt. Was hier fehlt, antwortet mit 404 –
  * eine neue Adresse ist damit erst erreichbar, wenn jemand ihren Bereich festgelegt hat.
  */
-const ROUTES: Record<string, ApiScope | null> = {
+const ROUTES: Record<string, ApiScope[] | null> = {
 	'/api/v1/info': null,
-	'/api/v1/wochenplan': 'wochenplan',
-	'/api/v1/timer': 'backen',
-	'/api/v1/einkaufsliste': 'einkaufsliste',
-	'/api/v1/vorschlag': 'wuerfeln',
-	'/api/v1/status': 'status'
+	'/api/v1/wochenplan': ['wochenplan'],
+	'/api/v1/timer': ['backen', 'kochen'],
+	'/api/v1/einkaufsliste': ['einkaufsliste'],
+	'/api/v1/vorschlag': ['wuerfeln'],
+	'/api/v1/status': ['status']
 };
+/** Bereiche heißen wie die Funktionen: Was ausgeschaltet ist, gibt es auch hier nicht. */
+const scopeOn = (scope: ApiScope) => !Object.hasOwn(FEATURES, scope) || featureEnabled(scope as Feature);
 
 /** Anfragen je Token und Minute */
 const PER_MINUTE = 120;
@@ -61,6 +64,10 @@ export function listTokens(): ApiToken[] {
 /** Hashes der Tokens, die gerade gelten – für das Einspielen eines Backups */
 export const activeTokenHashes = () =>
 	(db().prepare(`SELECT t.hash FROM api_tokens t JOIN persons p ON p.id = t.created_by_id WHERE ${ACTIVE}`).all() as { hash: string }[]).map((x) => x.hash);
+
+/** Alle Bereiche, die gerade irgendein gültiges Token lesen darf */
+export const activeTokenScopes = () =>
+	new Set((db().prepare(`SELECT t.scopes FROM api_tokens t JOIN persons p ON p.id = t.created_by_id WHERE ${ACTIVE}`).all() as { scopes: string }[]).flatMap((x) => parseScopes(x.scopes)));
 
 /** Legt ein Token an und gibt es zurück – danach ist es nicht mehr lesbar. */
 export function createToken(name: string, scopes: string[], person: { id: number; name: string }): { token: string; name: string } | { error: string } {
@@ -148,10 +155,12 @@ function deny(event: RequestEvent): Response | null {
 	}
 	const route = event.route.id ?? '';
 	if (!Object.hasOwn(ROUTES, route)) return errorResponse(404, 'not_found', 'Not found');
-	const scope = ROUTES[route];
-	if (scope && !found.scopes.includes(scope)) return errorResponse(403, 'forbidden', `This token has no access to "${scope}"`);
-	// Bereiche heißen wie die Funktionen (bis auf „status“): Was ausgeschaltet ist, gibt es auch hier nicht
-	if (scope && scope !== 'status' && !featureEnabled(scope)) return errorResponse(404, 'not_found', 'Not found');
+	const needed = ROUTES[route];
+	if (needed) {
+		const allowed = needed.filter((x) => found.scopes.includes(x));
+		if (!allowed.length) return errorResponse(403, 'forbidden', `This token has no access to "${needed.join('" or "')}"`);
+		if (!allowed.some(scopeOn)) return errorResponse(404, 'not_found', 'Not found');
+	}
 	event.locals.apiScopes = found.scopes;
 	// „zuletzt benutzt“ höchstens alle 10 Minuten schreiben
 	db()
