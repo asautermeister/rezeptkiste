@@ -1,6 +1,6 @@
 {
 	"name": "rezeptkiste",
-	"version": "1.6.9",
+	"version": "1.6.10",
 	"private": true,
 	"type": "module",
 	"imports": {
