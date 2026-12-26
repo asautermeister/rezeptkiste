@@ -7,7 +7,8 @@ kochen und ergänzen. Das Originalfoto bleibt immer erhalten.
 ![Startseite mit Rezepten, Suche und laufendem Backvorgang](docs/bilder/start.webp)
 
 > **English:** Self-hosted family recipe box. Snap a photo of a recipe page and an AI model (Gemini, Claude or any
-> OpenAI-compatible API) extracts ingredients and steps. Serving scaler, cooking timers, leftover finder, PDF export.
+> OpenAI-compatible API) extracts ingredients and steps. Serving scaler, cooking timers, leftover finder, PDF export,
+> [Home Assistant integration](https://github.com/asautermeister/rezeptkiste-homeassistant).
 > SvelteKit + SQLite, runs with Docker. The interface is available in English and German, the documentation in German.
 
 ## Vom Zettel zum Rezept
@@ -49,7 +50,10 @@ Jede lässt sich in der Verwaltung ein- und ausschalten. Mehr dazu unter [Funkti
 | 📥 **Mealie-Import** | vorhandene Rezepte aus [Mealie](https://mealie.io) übernehmen | aus |
 | 📄 **JSON-Datei** | viele Rezepte auf einmal [importieren und exportieren](docs/rezepte-json.md) | aus |
 | 💾 **Nächtliches Backup** | die App [sichert selbst](docs/backup.md), ohne zweiten Container | aus |
-| 🔌 **Schnittstelle** | andere Programme lesen Wochenplan, Einkaufsliste, Backvorgänge, Koch-Timer, Rezeptvorschlag und Status, z. B. [Home Assistant](docs/schnittstelle.md) | aus |
+| 🔌 **Schnittstelle** | andere Programme lesen Wochenplan, Einkaufsliste, Backvorgänge, Koch-Timer, Rezeptvorschlag und Status ([Details](docs/schnittstelle.md)) | aus |
+
+**Home Assistant:** Für die Schnittstelle gibt es eine [fertige Integration](https://github.com/asautermeister/rezeptkiste-homeassistant).
+Sie bringt Wochenplan, Einkaufsliste, Back- und Koch-Timer aufs Dashboard und kann melden, wenn ein Timer abläuft.
 
 ## Ausprobieren
 
@@ -115,8 +119,10 @@ Es läuft schon ein Webserver, oder die App soll nur im Heimnetz laufen? Siehe
 
 Rezepte, Fotos und Konten liegen nur auf deinem Server; die App lädt keine Schriften, Skripte oder Tracker von außen.
 An den gewählten KI-Anbieter gehen beim Erkennen die Fotos, PDFs bzw. Texte und beim Übersetzen und Einordnen die
-Rezepttexte. Sind mehrere eingerichtet, gehen sie bei einem Ausfall an den nächsten. Bei der kostenlosen Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen. Wer das nicht will,
-nimmt einen anderen Anbieter oder ein eigenes Modell, z. B. mit Ollama:
+Rezepttexte. Sind mehrere eingerichtet, gehen sie bei einem Ausfall an den nächsten.
+
+Bei der kostenlosen Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen. Wer das nicht will, nimmt einen
+anderen Anbieter oder ein eigenes Modell, z. B. mit Ollama:
 [KI-Anbieter und Datenschutz](docs/einstellungen.md#rezept-erkennung-und-datenschutz).
 
 ## Dokumentation
@@ -127,7 +133,8 @@ nimmt einen anderen Anbieter oder ein eigenes Modell, z. B. mit Ollama:
 | [Einstellungen, KI und Sprachen](docs/einstellungen.md) | KI-Anbieter, Reihenfolge und Kosten, Übersetzungen, Aussperr-Notausgang |
 | [Konten und Anmeldung](docs/konten.md) | Einladen, Passwort vergessen, PocketID |
 | [Funktionen im Detail](docs/funktionen.md) | Backen, Wochenplan, öffentliche Seite, Mealie, Kategorien |
-| [Schnittstelle](docs/schnittstelle.md) | Zugriffstokens, Adressen, Fehler |
+| [Schnittstelle](docs/schnittstelle.md) | Zugriffstokens, Adressen, Fehler, Home Assistant |
+| [Rezepte als JSON-Datei](docs/rezepte-json.md) | viele Rezepte importieren und exportieren, Aufbau der Datei |
 | [Backup](docs/backup.md) | herunterladen, nächtlich sichern, wiederherstellen |
 | [Konzept](KONZEPT.md) | Entscheidungen und Hintergründe |
 

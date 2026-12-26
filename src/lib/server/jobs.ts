@@ -1,5 +1,6 @@
 import { normalizeLang, sourceLang } from '#lib/languages.ts';
 import { TAG_VERSION } from '#lib/tags.ts';
+import { tidyCookTimers } from './cook-timers.ts';
 import { db } from './db.ts';
 import { ChainError } from './extractor/chain.ts';
 import { batchExtractor, extractor } from './extractor/index.ts';
@@ -595,5 +596,8 @@ export function startWorker() {
 	}
 	db().prepare(`UPDATE jobs SET status = 'queued' WHERE status = 'running'`).run();
 	kick();
-	setInterval(() => void tick(), 10_000).unref();
+	setInterval(() => {
+		tidyCookTimers();
+		void tick();
+	}, 10_000).unref();
 }
