@@ -21,7 +21,9 @@ waren, gibt es das nicht.
 
 ## Backen
 
-Bei Rezepten mit Zeitangaben in den Schritten gibt es den Knopf **🍞 Backen**. Jeder Schritt mit einer Zeit
+Bei Back-Rezepten mit Zeitangaben in den Schritten gibt es den Knopf **🍞 Backen**. Dazu zählen der Gang
+*Kuchen & Gebäck*, die Kategorien Brot & Brötchen, Hefeteig, Sauerteig, Kuchen, Torte und Plätzchen, Rezepte ohne Gang und
+alles, was du schon einmal damit gebacken hast. Fehlt der Knopf, hilft z. B. die Kategorie „Hefeteig“ beim Bearbeiten. Jeder Schritt mit einer Zeit
 wird eine Phase (z. B. Levain 10 Std., Stockgare 4 Std., Stückgare); die Dauer lässt sich vor dem Start
 anpassen, Phasen lassen sich weglassen. Auf der Startseite steht dann oben „Wird gerade gebacken“ mit der
 Restzeit der laufenden Phase („fertig in 4:34 h · 21:05“). Ist die Zeit um, zeigt die Kachel und die Seite
@@ -62,8 +64,11 @@ da ist, und den Rest als neue Liste speichern, auf eine vorhandene setzen, teile
 ## Öffentliche Rezeptseite
 
 Mit `PUBLIC_RECIPES=1` (oder unter *Verwaltung → Funktionen*) bekommt jedes Rezept den Knopf **Öffentlich teilen**.
-Er gibt das Rezept nach einer Rückfrage frei und öffnet am Handy gleich das Teilen-Menü, sonst steht der Link zum
-Kopieren da. Freigeben und zurücknehmen dürfen alle Personen. Was freigegeben ist, steht unter
+Er gibt das Rezept nach einer Rückfrage frei und öffnet am Handy gleich das Teilen-Menü, sonst das Fenster mit QR-Code.
+Danach stehen statt des Knopfs zwei Symbole da: 🌍 öffnet die öffentliche Seite, das QR-Symbol zeigt den **QR-Code** zum
+Scannen, dazu Link, Teilen-Menü und „Nicht mehr teilen“. Der Code entsteht im Browser und enthält die Adresse, unter der
+du die Rezeptkiste gerade geöffnet hast. Ist das eine interne Adresse, klappt er nur im eigenen Netz.
+Freigeben und zurücknehmen dürfen alle Personen. Was freigegeben ist, steht unter
 *Verwaltung → Öffentliche Seite*. Mit `PUBLIC_SCOPE=alle` sind dagegen alle fertigen und noch ungeprüften Rezepte
 öffentlich, auch künftige. War die Seite schon vor dieser Auswahl eingeschaltet, bleibt es beim Update bei „alle“.
 
