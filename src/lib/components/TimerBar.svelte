@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/t.ts';
-	import { addMinute, formatClock, initTimers, isRinging, remaining, ring, stopTimer, timers } from '#lib/timers.svelte.ts';
+	import { addMinute, formatClock, initTimers, isRinging, remaining, reportTimers, ring, stopTimer, timers } from '#lib/timers.svelte.ts';
 	import Icon from './Icon.svelte';
 
 	/** Laufende Küchen-Timer, unten am Bildschirm über allen Seiten. */
+	let { report }: { report: boolean } = $props();
 	$effect(() => initTimers());
+	// Will die Schnittstelle Koch-Timer lesen, meldet der Browser sie an den Server
+	$effect(() => reportTimers(report));
 
 	let height = $state(0);
 	let anyRinging = $derived(timers.list.some((t) => isRinging(t)));

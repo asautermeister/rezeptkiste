@@ -2,8 +2,10 @@
  * Was die Schnittstelle liefert. Bewusst eigene Abfragen statt der Daten der Oberfläche: Hier steht jedes
  * Feld einzeln, damit nichts versehentlich nach außen gelangt (Notizen, Fotos, Konten).
  */
+import { translate } from '#lib/i18n/index.ts';
 import { addDays, isDay, today } from '#lib/plan.ts';
 import { config } from './config.ts';
+import { cleanUp } from './cook-timers.ts';
 import { db } from './db.ts';
 import { contentOn, drawDish, type drawOptions } from './recipes.ts';
 import { latestShoppingList } from './shopping.ts';
@@ -64,7 +66,7 @@ export function planDays(from: string, to: string, origin: string) {
  * Laufende Backphasen aller Personen im Haushalt, die früheste zuerst. Abgelaufene bleiben dabei, bis
  * jemand weiterschaltet. Gesperrte Personen fehlen: Ihre Backvorgänge kann niemand mehr beenden.
  */
-export function runningTimers(origin: string) {
+export function bakeTimers(origin: string) {
 	const rows = db()
 		.prepare(
 			`SELECT b.id, b.recipe_id, b.title, p.name AS person, f.position, f.label, f.started_at, f.ends_at,
@@ -91,6 +93,36 @@ export function runningTimers(origin: string) {
 		phase: x.phase,
 		phases: x.phases,
 		next: x.next,
+		started_at: iso(x.started_at),
+		ends_at: iso(x.ends_at)
+	}));
+}
+
+/** Koch-Timer aller Personen. Abgelaufene bleiben, bis jemand sie ausschaltet, höchstens aber 10 Minuten. */
+export function cookTimers(origin: string) {
+	cleanUp();
+	const rows = db()
+		.prepare(
+			`SELECT k.id, k.recipe_id, COALESCE(c.title, '') AS title, p.name AS person, k.step, k.seconds, k.started_at, k.ends_at
+			 FROM cook_timers k
+			 JOIN persons p ON p.id = k.person_id AND p.disabled = 0
+			 JOIN recipes r ON r.id = k.recipe_id
+			 LEFT JOIN recipe_content c ON ${contentOn(config.recipeLanguages[0])}
+			 ORDER BY k.ends_at, k.id`
+		)
+		.all() as { id: number; recipe_id: number; title: string; person: string; step: number; seconds: number; started_at: number; ends_at: number }[];
+	return rows.map((x) => ({
+		id: `cook-${x.id}`,
+		kind: 'cook',
+		label: translate(config.uiLanguage, 'timer.step', x.step),
+		person: x.person,
+		recipe: recipeRef(x.recipe_id, x.title, origin),
+		step: x.step,
+		seconds: x.seconds,
+		// Gibt es nur beim Backen; hier leer, damit alle Einträge diese Felder haben
+		phase: null,
+		phases: null,
+		next: null,
 		started_at: iso(x.started_at),
 		ends_at: iso(x.ends_at)
 	}));

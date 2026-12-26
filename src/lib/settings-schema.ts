@@ -88,7 +88,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			{
 				key: 'FEATURE_API',
 				label: 'Schnittstelle für andere Programme',
-				help: 'Andere Programme, z. B. Home Assistant, dürfen mit einem Zugriffstoken lesen: Wochenplan, Einkaufsliste, Rezeptvorschlag, Status und laufende Backvorgänge, diese von allen Personen mit Namen. Tokens verwaltest du unter „Schnittstelle“.',
+				help: 'Andere Programme, z. B. Home Assistant, dürfen mit einem Zugriffstoken lesen: Wochenplan, Einkaufsliste, Rezeptvorschlag, Status, laufende Backvorgänge und Koch-Timer, die beiden letzten von allen Personen mit Namen. Tokens verwaltest du unter „Schnittstelle“.',
 				type: 'bool',
 				defaultOn: false
 			}

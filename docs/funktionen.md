@@ -97,8 +97,8 @@ Die App sichert Datenbank und neue Fotos einmal am Tag selbst, ohne zweiten Cont
 ## Schnittstelle für andere Programme
 
 Anfangs aus. Eingeschaltet legt ein Admin unter *Verwaltung → Schnittstelle* Zugriffstokens an, mit denen andere
-Programme den Wochenplan, die neueste Einkaufsliste, einen Rezeptvorschlag, den Status und laufende Backvorgänge lesen dürfen. Backvorgänge sind dabei die
-aller Personen, mit Namen. Mehr dazu, auch ein Beispiel für Home Assistant: [Schnittstelle](schnittstelle.md).
+Programme den Wochenplan, die neueste Einkaufsliste, einen Rezeptvorschlag, den Status, laufende Backvorgänge und Koch-Timer
+lesen dürfen. Backvorgänge und Koch-Timer sind dabei die aller Personen, mit Namen. Mehr dazu, auch ein Beispiel für Home Assistant: [Schnittstelle](schnittstelle.md).
 
 ## Kategorien
 
