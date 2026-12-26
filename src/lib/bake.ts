@@ -4,6 +4,14 @@ import { DEFAULT_UI_LANG, locale, translate, type UiLang } from './i18n/index.ts
  * auf dem Server – die Uhrzeiten aber nur im Browser formatieren (Zeitzone des Handys, nicht des Servers).
  */
 import { findDurations } from './duration.ts';
+import { canonicalTags } from './tags.ts';
+
+/** Kategorien mit Gehzeiten oder Ofen, auch wenn das Rezept als Hauptgericht zählt (Pizza, Dampfnudeln) */
+const BAKING_TAGS = new Set(['Brot & Brötchen', 'Hefeteig', 'Sauerteig', 'Kuchen', 'Torte', 'Plätzchen']);
+
+/** Wird das gebacken? Noch nicht eingeordnete Rezepte (ohne Gang) gelten als möglich. */
+export const isBaking = (r: { course: string | null; tags: string[] }) =>
+	!r.course || r.course === 'gebaeck' || canonicalTags(r.tags).some((tag) => BAKING_TAGS.has(tag));
 
 export interface PhaseSuggestion {
 	/** Nummer des Schritts im Rezept (ab 1) */

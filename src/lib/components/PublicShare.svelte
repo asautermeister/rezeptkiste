@@ -1,11 +1,13 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { t } from '#lib/i18n/t.ts';
+	import QrDialog from './QrDialog.svelte';
 
 	/**
-	 * „Öffentlich teilen“ auf der Rezeptseite: freigeben, danach gleich das Teilen-Menü des Geräts öffnen.
-	 * Ohne Teilen-Menü (oder wenn man es abbricht) bleibt der Link zum Kopieren stehen.
+	 * „Öffentlich teilen“ auf der Rezeptseite: freigeben, danach gleich das Teilen-Menü des Geräts öffnen,
+	 * ohne eins das Fenster mit QR-Code und Link. Die Knöpfe dazu stehen in der Leiste der Seite.
 	 */
 	let {
 		id,
@@ -24,39 +26,29 @@
 	} = $props();
 
 	let asking = $state(false);
-	let showLink = $state(false);
+	let qr = $state<ReturnType<typeof QrDialog>>();
 	let busy = $state(false);
-	let copied = $state(false);
 	let failed = $state(false);
 	const url = $derived(`${page.url.origin}/oeffentlich/${id}`);
 	const isPublic = $derived(share.all || share.shared);
 
-	/** Vom Knopf in der Leiste: schon öffentlich → teilen, sonst erst nachfragen */
-	export function start() {
+	/** Noch nicht öffentlich: erst nachfragen */
+	export function ask() {
 		failed = false;
-		if (isPublic) return openMenu();
 		asking = !asking;
 	}
 
+	export function showQr() {
+		failed = false;
+		qr?.open();
+	}
+
 	async function openMenu() {
-		showLink = true;
 		if (typeof navigator.share !== 'function') return;
 		try {
 			await navigator.share({ title, url });
 		} catch {
-			// abgebrochen oder nicht erlaubt – der Link steht da
-		}
-	}
-
-	async function copy(e: MouseEvent) {
-		const input = (e.currentTarget as HTMLElement).parentElement!.querySelector('input')!;
-		try {
-			await navigator.clipboard.writeText(url);
-			copied = true;
-			setTimeout(() => (copied = false), 2000);
-		} catch {
-			// ohne HTTPS gibt es keine Zwischenablage: markieren, damit man selbst kopieren kann
-			input.select();
+			// abgebrochen oder nicht erlaubt – Link und QR-Code stehen in der Leiste
 		}
 	}
 </script>
@@ -78,6 +70,8 @@
 				asking = false;
 				// Teilen-Menü sofort öffnen: Browser erlauben das nur kurz nach dem Antippen
 				await Promise.all([openMenu(), update({ reset: false })]);
+				await tick();
+				if (typeof navigator.share !== 'function') qr?.open();
 			};
 		}}
 	>
@@ -94,42 +88,34 @@
 		</div>
 	</form>
 {/if}
-{#if failed}<p class="error" role="alert">{t('pubshare.failed')}</p>{/if}
+{#if failed && !isPublic}<p class="error" role="alert">{t('pubshare.failed')}</p>{/if}
 
-{#if share.shared || (share.all && showLink)}
-	<div class="public">
-		<p>
-			<span aria-hidden="true">🌍</span>
-			<a href="/oeffentlich/{id}">{t('pubshare.isPublic')}</a>
-			{#if share.all}<span class="muted">· {t('pubshare.allPublic')}</span>
-			{:else if share.by}<span class="muted">· {t('pubshare.by', share.by)}</span>{/if}
-		</p>
-		{#if !share.all}
-			<form
-				method="POST"
-				action="?/unpublish"
-				use:enhance={() => {
-					failed = false;
-					return async ({ result, update }) => {
-						if (result.type !== 'success') {
-							failed = true;
-							return;
-						}
-						showLink = false;
-						await update({ reset: false });
-					};
-				}}
-			>
-				<button class="link underline">{t('pubshare.stop')}</button>
-			</form>
-		{/if}
-		{#if showLink}
-			<div class="row copy">
-				<input readonly value={url} aria-label={t('pubshare.link')} onfocus={(e) => e.currentTarget.select()} />
-				<button type="button" class="small" onclick={copy}>{copied ? t('plan.copied') : t('pubshare.copy')}</button>
-			</div>
-		{/if}
-	</div>
+{#if isPublic}
+	<QrDialog bind:this={qr} {url} {title} hint={t('pubshare.scan')}>
+		<div class="state">
+			{#if share.all}<span class="muted">{t('pubshare.allPublic')}</span>
+			{:else}
+				{#if share.by}<span class="muted">{t('pubshare.by', share.by)}</span>{/if}
+				<form
+					method="POST"
+					action="?/unpublish"
+					use:enhance={() => {
+						failed = false;
+						return async ({ result, update }) => {
+							if (result.type !== 'success') {
+								failed = true;
+								return;
+							}
+							await update({ reset: false });
+						};
+					}}
+				>
+					<button class="link underline">{t('pubshare.stop')}</button>
+				</form>
+			{/if}
+			{#if failed}<p class="error" role="alert">{t('pubshare.failed')}</p>{/if}
+		</div>
+	</QrDialog>
 {/if}
 
 <style>
@@ -153,26 +139,22 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 	}
-	.public {
+	.state {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.25rem 0.75rem;
-		margin: 0 0 0.5rem;
-		font-size: 0.95rem;
+		justify-content: center;
+		gap: 0 0.75rem;
+		font-size: 0.9rem;
 	}
-	.public p {
-		margin: 0;
+	.state span {
+		display: inline-block;
 	}
-	.public .link {
-		padding-inline: 0;
+	.state span::first-letter {
+		text-transform: uppercase;
 	}
-	.copy {
+	.state p {
 		flex-basis: 100%;
-	}
-	.copy input {
-		flex: 1 1 12rem;
-		min-width: 0;
-		max-width: 28rem;
+		margin: 0;
 	}
 </style>

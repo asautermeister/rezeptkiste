@@ -6,6 +6,7 @@
 	import { afterNavigate, goto, invalidateAll, onNavigate } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { isEditable, listUrl, neighborsFromList, setSwipeDirection, type Neighbor } from '#lib/browse.ts';
+	import { isBaking } from '#lib/bake.ts';
 	import { findDurations } from '#lib/duration.ts';
 	import { fetchPdf, shareOrDownload } from '#lib/pdf-share.ts';
 	import { TAG_GROUPS, tagGroup } from '#lib/tags.ts';
@@ -411,7 +412,7 @@
 						<Icon name="timer" size={18} />Timer
 					</button>
 				{/if}
-				{#if data.features.backen && hasDurations && (r.status === 'ready' || r.status === 'review')}
+				{#if data.features.backen && hasDurations && (data.baked || isBaking(r)) && (r.status === 'ready' || r.status === 'review')}
 					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>{t('bake.bake')}</a>
 				{/if}
 				{#if data.features.wochenplan && (r.status === 'ready' || r.status === 'review')}
@@ -425,9 +426,18 @@
 					</a>
 				{/if}
 				{#if data.share && (r.status === 'ready' || r.status === 'review')}
-					<button type="button" class="small" onclick={() => publicShare?.start()}>
-						<span aria-hidden="true">🌍</span>{t('pubshare.publicly')}
-					</button>
+					{#if data.share.all || data.share.shared}
+						<a class="button small symbol" href="/oeffentlich/{r.id}" title={t('pubshare.openPage')} aria-label={t('pubshare.openPage')}>
+							<span aria-hidden="true">🌍</span>
+						</a>
+						<button type="button" class="small symbol" title={t('qr.show')} aria-label={t('qr.show')} onclick={() => publicShare?.showQr()}>
+							<Icon name="qr" size={20} />
+						</button>
+					{:else}
+						<button type="button" class="small" onclick={() => publicShare?.ask()}>
+							<span aria-hidden="true">🌍</span>{t('pubshare.publicly')}
+						</button>
+					{/if}
 				{/if}
 				{#if techie.on}
 					<button type="button" class="small techie-toggle" aria-pressed={asTable} onclick={() => (asTable = !asTable)}>
@@ -748,6 +758,10 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin: 0.25rem 0 0.5rem;
+	}
+	.share .symbol {
+		width: 44px;
+		padding: 0;
 	}
 	.baked {
 		margin: 0.5rem 0 0;

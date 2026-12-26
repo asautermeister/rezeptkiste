@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/t.ts';
-	/** Link mit Einmal-Code weitergeben: Teilen-Menü des Handys, sonst Kopieren, WhatsApp, Mail, SMS. */
+	import Icon from './Icon.svelte';
+	import QrDialog from './QrDialog.svelte';
+	/** Link mit Einmal-Code weitergeben: Teilen-Menü des Handys, sonst Kopieren, QR-Code, WhatsApp, Mail, SMS. */
 	let { url, code, text, title }: { url: string; code: string; text: string; title: string } = $props();
 
 	let canShare = $state(false);
 	let copied = $state(false);
+	let qr = $state<ReturnType<typeof QrDialog>>();
 	$effect(() => {
 		canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 	});
@@ -35,7 +38,10 @@
 
 <div class="share card">
 	<p class="code" aria-label="Code">{code}</p>
-	<input id="share-url" readonly value={url} aria-label="Link" onfocus={(e) => e.currentTarget.select()} />
+	<div class="link-row">
+		<input id="share-url" readonly value={url} aria-label="Link" onfocus={(e) => e.currentTarget.select()} />
+		<button type="button" class="qr" title={t('qr.show')} aria-label={t('qr.show')} onclick={() => qr?.open()}><Icon name="qr" size={22} /></button>
+	</div>
 	<div class="buttons">
 		{#if canShare}<button type="button" class="primary" onclick={share}>{t('share.share')}</button>{/if}
 		<button type="button" class:primary={!canShare} onclick={copy}>{copied ? t('share.copied') : t('share.copy')}</button>
@@ -45,12 +51,26 @@
 	</div>
 	<p class="muted small">{t('share.once')}</p>
 </div>
+<QrDialog bind:this={qr} {url} {title} hint={t('share.scan')} />
 
 <style>
 	.share {
 		display: grid;
 		gap: 0.75rem;
 		border-color: var(--accent);
+	}
+	.link-row {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.link-row input {
+		flex: 1;
+		min-width: 0;
+	}
+	.qr {
+		flex-shrink: 0;
+		width: 44px;
+		padding: 0;
 	}
 	.code {
 		margin: 0;
