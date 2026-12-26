@@ -185,8 +185,8 @@ Fehler kommen immer als JSON, z. B. `{ "error": { "code": "unauthorized", "messa
 
 ## Home Assistant
 
-Mit der eingebauten [REST-Integration](https://www.home-assistant.io/integrations/rest/), noch nicht an einem echten
-Home Assistant getestet. In die `secrets.yaml`:
+Mit der eingebauten [REST-Integration](https://www.home-assistant.io/integrations/rest/), geprüft mit Home Assistant
+2026.11 und 2026.12. In die `secrets.yaml`:
 
 ```yaml
 rezeptkiste_token: "Bearer rezeptkiste_…"
@@ -202,6 +202,7 @@ rest:
     scan_interval: 900
     sensor:
       - name: Heute geplant
+        availability: "{{ value_json.days is defined }}"
         value_template: "{{ value_json.days[0].entries | map(attribute='recipe.title') | join(', ') | truncate(250) or 'nichts' }}"
   - resource: https://rezepte.example.org/api/v1/timer
     headers:
@@ -209,6 +210,7 @@ rest:
     scan_interval: 30
     sensor:
       - name: Backphase
+        availability: "{{ value_json.timers is defined }}"
         value_template: "{{ value_json.timers | map(attribute='label') | first | default('keine') }}"
         json_attributes:
           - timers
@@ -218,6 +220,7 @@ rest:
     scan_interval: 300
     sensor:
       - name: Offene Einkäufe
+        availability: "{{ value_json.list is defined }}"
         value_template: "{{ value_json.list.open if value_json.list else 0 }}"
   - resource: https://rezepte.example.org/api/v1/vorschlag
     headers:
@@ -225,6 +228,7 @@ rest:
     scan_interval: 86400
     sensor:
       - name: Rezeptvorschlag
+        availability: "{{ value_json.recipe is defined }}"
         value_template: "{{ value_json.recipe.title | truncate(250) if value_json.recipe else 'nichts gefunden' }}"
         json_attributes:
           - recipe
@@ -235,13 +239,18 @@ rest:
     scan_interval: 1800
     sensor:
       - name: Rezeptkiste Probleme
+        availability: "{{ value_json.problems is defined }}"
         value_template: "{{ value_json.problems }}"
         json_attributes:
           - recipes
           - backup
 ```
 
+Durch die Zeilen mit `availability` zeigen die Sensoren „nicht verfügbar“, wenn das Token nicht mehr gilt oder die Funktion
+ausgeschaltet ist. Ohne sie stünde dort „keine“ oder 0, als wäre alles in Ordnung.
+
 Einen neuen Vorschlag holt ein Knopf mit der Aktion `homeassistant.update_entity` auf den Sensor *Rezeptvorschlag*.
+Home Assistant fragt dabei höchstens etwa alle 10 Sekunden nach, auch wenn jemand öfter drückt.
 
 ## Sicherheit
 
