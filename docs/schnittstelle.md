@@ -112,8 +112,9 @@ Phase. Ist sie abgelaufen, bleibt sie stehen, bis jemand in der App weiterschalt
 
 **Koch-Timer** laufen im Browser. Er meldet Start, „+1“ und Ende an den Server, aber nur, solange es ein gültiges Token mit dem
 Bereich *Koch-Timer* gibt. Ohne Netz läuft der Timer normal weiter, die Meldung kommt nach. Ein abgelaufener bleibt stehen, bis
-ihn jemand ausschaltet, höchstens 10 Minuten. `step` ist der Schritt im Rezept, `seconds` die eingestellte Dauer. `phase`,
-`phases` und `next` sind hier immer `null`.
+ihn jemand ausschaltet, höchstens 10 Minuten. Darf kein Token mehr Koch-Timer lesen, löscht der Server alle gemeldeten.
+
+`step` ist der Schritt im Rezept, `seconds` die eingestellte Dauer. `phase`, `phases` und `next` sind hier immer `null`.
 
 ```json
 {

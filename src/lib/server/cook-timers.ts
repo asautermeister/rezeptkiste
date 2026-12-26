@@ -53,6 +53,16 @@ export function saveReport(personId: number, report: TimerReport) {
 	})();
 }
 
+/** Läuft regelmäßig: Darf kein Token mehr Koch-Timer lesen, soll auch nichts davon gespeichert bleiben. */
+export function tidyCookTimers() {
+	try {
+		if (cookTimersWanted()) cleanUp();
+		else db().prepare('DELETE FROM cook_timers').run();
+	} catch (err) {
+		console.error('Koch-Timer aufräumen:', err);
+	}
+}
+
 export function cleanUp(now = Date.now()) {
 	db().prepare('DELETE FROM cook_timers WHERE ends_at < ?').run(now - KEEP_MS);
 }
