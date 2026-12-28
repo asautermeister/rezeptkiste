@@ -210,10 +210,13 @@ export function bumpSessions(id: number) {
 // ohne leicht verwechselbare Zeichen (0/O, 1/I/L)
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+/** Zufällige Zeichen für Codes; randomInt verteilt gleichmäßig (Zufallsbyte modulo 31 täte das nicht). */
+export function randomChars(length: number) {
+	return Array.from({ length }, () => ALPHABET[crypto.randomInt(ALPHABET.length)]).join('');
+}
+
 function newCode() {
-	const bytes = crypto.randomBytes(10);
-	let c = '';
-	for (const b of bytes) c += ALPHABET[b % ALPHABET.length];
+	const c = randomChars(10);
 	return `${c.slice(0, 5)}-${c.slice(5, 10)}`;
 }
 
