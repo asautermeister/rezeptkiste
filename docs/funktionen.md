@@ -24,8 +24,9 @@ waren, gibt es das nicht.
 Bei Back-Rezepten mit Zeitangaben in den Schritten gibt es den Knopf **🍞 Backen**. Dazu zählen der Gang
 *Kuchen & Gebäck*, die Kategorien Brot & Brötchen, Hefeteig, Sauerteig, Kuchen, Torte und Plätzchen, Rezepte ohne Gang und
 alles, was du schon einmal damit gebacken hast. Fehlt der Knopf, hilft z. B. die Kategorie „Hefeteig“ beim Bearbeiten. Jeder Schritt mit einer Zeit
-wird eine Phase (z. B. Levain 10 Std., Stockgare 4 Std., Stückgare); die Dauer lässt sich vor dem Start
-anpassen, Phasen lassen sich weglassen. Auf der Startseite steht dann oben „Wird gerade gebacken“ mit der
+wird eine Phase (z. B. Levain 10 Std., Stockgare 4 Std., Stückgare). Den Namen schlägt die App aus dem Schritt vor:
+aus „Den Teig 60 Minuten gehen lassen“ wird „Gehen lassen“, aus „Stockgare: 4 Stunden …“ wird „Stockgare“. Name und Dauer
+lassen sich vor dem Start für diesen Backvorgang anpassen, das Rezept bleibt unverändert. Phasen lassen sich weglassen. Auf der Startseite steht dann oben „Wird gerade gebacken“ mit der
 Restzeit der laufenden Phase („fertig in 4:34 h · 21:05“). Ist die Zeit um, zeigt die Kachel und die Seite
 des Backvorgangs einen Hinweis; mit „Weiter“ startet die nächste Phase. Mehrere Backvorgänge können
 gleichzeitig laufen. Fotos (z. B. vom Glas mit dem Vorteig) und eine Notiz hängen am Backvorgang. Am Ende
