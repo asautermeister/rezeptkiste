@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getAccount, hashPassword, type Account } from './accounts.ts';
+import { getAccount, hashPassword, randomChars, type Account } from './accounts.ts';
 import { db } from './db.ts';
 
 /**
@@ -22,15 +22,11 @@ export function resetSetupState() {
 	done = false;
 }
 
-// ohne leicht verwechselbare Zeichen (0/O, 1/I/L)
-const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let code: string | null = null;
 
 /** Einmal-Code für die Einrichtung (nur im Speicher; nach einem Neustart gibt es einen neuen). */
 export function setupCode() {
-	code ??= Array.from(crypto.randomBytes(8), (b) => ALPHABET[b % ALPHABET.length])
-		.join('')
-		.replace(/^(.{4})/, '$1-');
+	code ??= randomChars(8).replace(/^(.{4})/, '$1-');
 	return code;
 }
 
