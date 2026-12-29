@@ -38,7 +38,8 @@ const WORDS: Record<string, number> = {
 };
 const FRAC: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
 
-const NUM = `(?:\\d+(?:[.,]\\d+)?\\s*[½¼¾⅓⅔]?|[½¼¾⅓⅔]|${Object.keys(WORDS).join('|')})`;
+// Leerzeichen nur zusammen mit dem Bruch: Mehrere „\s*“ hintereinander bremsen bei sehr vielen Leerzeichen stark
+const NUM = `(?:\\d+(?:[.,]\\d+)?(?:\\s*[½¼¾⅓⅔])?|[½¼¾⅓⅔]|${Object.keys(WORDS).join('|')})`;
 const UNIT = `(stunden|stunde|std\\.?|h|minuten|minute|min\\.?|hours?|hrs?\\.?|minutes?|mins?\\.?)`;
 // „10–15 Minuten“, „10 bis 15 Min.“, „1 Stunde“, „eine halbe Stunde“
 const RE = new RegExp(
@@ -87,7 +88,7 @@ export function findDurations(text: string): Duration[] {
 	for (let i = 0; i < found.length; i++) {
 		const a = found[i];
 		const b = found[i + 1];
-		if (b && a.unit === 'h' && b.unit === 'm' && /^\s*(und|and|,)?\s*$/i.test(text.slice(a.end, b.start))) {
+		if (b && a.unit === 'h' && b.unit === 'm' && /^(und|and|,)?$/i.test(text.slice(a.end, b.start).trim())) {
 			merged.push({ seconds: a.seconds + b.seconds, label: formatDuration(a.seconds + b.seconds), start: a.start, end: b.end });
 			i++;
 		} else merged.push({ seconds: a.seconds, label: formatDuration(a.seconds), start: a.start, end: a.end });
