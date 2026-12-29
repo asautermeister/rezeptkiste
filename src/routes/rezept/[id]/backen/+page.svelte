@@ -3,13 +3,13 @@
 	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
 	import { onMount } from 'svelte';
-	import { clockLabel, DEFAULT_BUFFER_MIN, fromInputs, parseHM, planBackwards, remainingLabel, toHM, toInputs } from '#lib/bake.ts';
+	import { clockLabel, DEFAULT_BUFFER_MIN, fromInputs, MAX_PHASE_LABEL, parseHM, planBackwards, remainingLabel, toHM, toInputs } from '#lib/bake.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	// svelte-ignore state_referenced_locally
-	let rows = $state(data.phases.map((p) => ({ ...p, on: true, value: toHM(p.seconds) })));
+	let rows = $state(data.phases.map((p) => ({ ...p, on: true, name: p.label, value: toHM(p.seconds) })));
 	let now = $state(0);
 	onMount(() => {
 		now = Date.now();
@@ -96,15 +96,28 @@
 					<label class="check">
 						<input type="checkbox" name="an-{row.step}" value="1" bind:checked={row.on} />
 						<span class="n" aria-hidden="true">{row.step}</span>
-						<span class="label">
-							{row.label}
-							{#if row.on && plan?.begin.has(row.step)}
-								<small class="begin">{t('bake.from', clockLabel(plan.begin.get(row.step)!, now, uiLang()))}</small>
-							{/if}
-						</span>
+						<span class="visually-hidden">{t('bake.include', row.name || row.label)}</span>
+					</label>
+					<label class="name">
+						<span class="visually-hidden">{t('bake.nameFor', row.step)}</span>
+						<!-- Enter schließt nur die Eingabe ab, statt gleich den Backvorgang zu starten -->
+						<input
+							name="name-{row.step}"
+							bind:value={row.name}
+							placeholder={row.label}
+							maxlength={MAX_PHASE_LABEL}
+							autocomplete="off"
+							enterkeyhint="done"
+							disabled={!row.on}
+							onkeydown={(e) => {
+								if (e.key !== 'Enter' || e.isComposing) return;
+								e.preventDefault();
+								e.currentTarget.blur();
+							}}
+						/>
 					</label>
 					<label class="dur">
-						<span class="visually-hidden">{t('bake.durationFor', row.label)}</span>
+						<span class="visually-hidden">{t('bake.durationFor', row.name || row.label)}</span>
 						<input
 							name="dauer-{row.step}"
 							bind:value={row.value}
@@ -115,6 +128,12 @@
 						/>
 						<span class="unit" aria-hidden="true">h</span>
 					</label>
+					<div class="info">
+						{#if row.on && plan?.begin.has(row.step)}
+							<span class="begin">{t('bake.from', clockLabel(plan.begin.get(row.step)!, now, uiLang()))}</span>
+						{/if}
+						<span class="step">{row.text}</span>
+					</div>
 				</li>
 			{/each}
 		</ol>
@@ -184,6 +203,18 @@
 	.target .buffer input {
 		max-width: 8rem;
 	}
+	.info {
+		grid-column: 2 / -1;
+		min-width: 0;
+		font-size: 0.88rem;
+	}
+	.step {
+		display: block;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		color: var(--muted);
+	}
 	.begin {
 		display: block;
 		color: var(--accent);
@@ -200,9 +231,10 @@
 		padding: 0.25rem 1rem;
 	}
 	.phases li {
-		display: flex;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.2rem 0.6rem;
 		padding: 0.5rem 0;
 		border-bottom: 1px dashed var(--border);
 	}
@@ -237,9 +269,13 @@
 		font-weight: 700;
 		font-size: 0.85rem;
 	}
-	.off .label {
+	.name input {
+		width: 100%;
+		min-width: 0;
+		text-overflow: ellipsis;
+	}
+	.off .name input {
 		text-decoration: line-through;
-		color: var(--muted);
 	}
 	.dur {
 		display: flex;
@@ -248,7 +284,7 @@
 		flex: none;
 	}
 	.dur input {
-		width: 5rem;
+		width: 4.5rem;
 		text-align: right;
 		font-variant-numeric: tabular-nums;
 	}

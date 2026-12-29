@@ -23,21 +23,108 @@ export interface PhaseSuggestion {
 /** Höchstens 2 Tage pro Phase – mehr ist ein Tippfehler. */
 export const MAX_PHASE_SECONDS = 48 * 3600;
 
-/** Kurzer Name einer Phase aus dem Schritt: „Stockgare: 4–5 Stunden …“ → „Stockgare“. */
-export function phaseLabel(text: string): string {
+/** Längster Name einer Phase – er steht auch in der Leiste über dem Rezept und in Home Assistant */
+export const MAX_PHASE_LABEL = 60;
+
+/** Ganze Wörter suchen; \b kennt keine Umlaute */
+const word = (re: string) => new RegExp(`(?<!\\p{L})(?:${re})(?!\\p{L})`, 'giu');
+
+/** Typische Tätigkeiten beim Backen → Name der Phase, in der Sprache des Rezepts */
+const ACTIVITIES: Record<'de' | 'en', [RegExp, string][]> = {
+	de: [
+		[word('stockgare'), 'Stockgare'],
+		[word('stückgare|endgare'), 'Stückgare'],
+		[word('autolyse'), 'Autolyse'],
+		[word('(?:im|in den|in einem) kühlschrank'), 'Kühlschrank'],
+		[word('kalt ?stellen|kühl ?stellen|kalt ?gestellt|kühlen|durchkühlen'), 'Kalt stellen'],
+		[word('(?:auf)?gehen'), 'Gehen lassen'],
+		[word('ruhen|rasten|entspannen'), 'Ruhen lassen'],
+		[word('(?:aus|auf)?quellen'), 'Quellen lassen'],
+		[word('reifen|fermentieren'), 'Reifen lassen'],
+		[word('dehnen|falten'), 'Dehnen und falten'],
+		[word('(?:ver|durch|ein|unter)?kneten'), 'Kneten'],
+		[word('(?:ver|glatt)?rühren'), 'Rühren'],
+		[word('(?:auf|steif)?schlagen'), 'Schlagen'],
+		[word('blind ?backen'), 'Blindbacken'],
+		[word('vorbacken'), 'Vorbacken'],
+		[word('(?:aus|fertig|weiter)?backen|gebacken'), 'Backen'],
+		[word('vorheizen|aufheizen'), 'Vorheizen'],
+		[word('(?:ab|aus)kühlen'), 'Abkühlen lassen'],
+		[word('köcheln'), 'Köcheln'],
+		[word('(?:auf|ein)?kochen'), 'Kochen'],
+		[word('einweichen'), 'Einweichen'],
+		[word('trocknen'), 'Trocknen']
+	],
+	en: [
+		[word('bulk ferment(?:ation|ing)?'), 'Bulk fermentation'],
+		[word('autolyse'), 'Autolyse'],
+		[word('(?:in the|in a) (?:fridge|refrigerator)|refrigerate|chill'), 'Chill'],
+		[word('rise'), 'Rise'],
+		[word('prove|proof|proving|proofing'), 'Prove'],
+		[word('(?<!the )rest'), 'Rest'],
+		[word('ferment'), 'Ferment'],
+		[word('stretch|fold'), 'Stretch and fold'],
+		[word('knead'), 'Knead'],
+		[word('stir|mix|whisk|beat'), 'Mix'],
+		[word('blind[- ]bake'), 'Blind-bake'],
+		[word('bake'), 'Bake'],
+		[word('preheat'), 'Preheat'],
+		[word('cool'), 'Cool'],
+		[word('simmer'), 'Simmer'],
+		[word('boil'), 'Boil'],
+		[word('soak'), 'Soak']
+	]
+};
+const GERMAN = word('der|die|das|den|dem|ein|eine|einen|einem|und|mit|im|bei|auf|für|bis|zu|lassen|ca|minuten?|stunden?|std');
+const ENGLISH = word('the|a|and|with|for|at|until|to|of|it|let|about|minutes?|hours?|mins|hrs?');
+/** Ab hier folgt schon der nächste Handgriff */
+const THEN = word('dann|danach|anschließend|then');
+/** Ruhezeiten: Dafür zählt, ob der Teig kalt steht */
+const RESTING = new Set(['Gehen lassen', 'Ruhen lassen', 'Reifen lassen', 'Quellen lassen']);
+
+/** Was passiert in dieser Zeit? Sucht im Satz mit der Zeitangabe; null = nichts Bekanntes gefunden. */
+function activityAt(text: string, d: { start: number; end: number }): string | null {
+	// Satzgrenzen nur außerhalb der Zeitangabe („45 Min. backen“)
+	let before = text.slice(0, d.start).split(/[.!?;]\s+(?=\p{Lu})|\n/u).at(-1)!;
+	let after = text.slice(d.end).split(/[.!?;]\s+(?=\p{Lu})|\n/u)[0];
+	const sentence = before + text.slice(d.start, d.end) + after;
+	const en = (sentence.match(ENGLISH)?.length ?? 0) > (sentence.match(GERMAN)?.length ?? 0);
+	after = after.split(THEN)[0];
+	before = before.split(THEN).at(-1)!;
+
+	const hits = (s: string) =>
+		ACTIVITIES[en ? 'en' : 'de'].flatMap(([re, label]) => [...s.matchAll(re)].map((m) => ({ at: m.index, label }))).sort((a, b) => a.at - b.at);
+	// Deutsch steht das Verb hinter der Zeit („60 Minuten gehen lassen“), Englisch davor („bake for 45 minutes“)
+	const next = hits(after)[0]?.label;
+	const last = hits(before).at(-1)?.label;
+	const label = (en ? (last ?? next) : (next ?? last)) ?? null;
+	return label && RESTING.has(label) && hits(before + ' ' + after).some((h) => h.label === 'Kühlschrank') ? 'Kühlschrank' : label;
+}
+
+/**
+ * Kurzer Name einer Phase aus dem Schritt: „Stockgare: 4–5 Stunden …“ → „Stockgare“,
+ * „Den Teig 60 Minuten gehen lassen“ → „Gehen lassen“, sonst die ersten Wörter.
+ */
+export function phaseLabel(text: string, d?: { start: number; end: number }): string {
 	const t = text.trim();
 	const colon = t.indexOf(':');
 	if (colon > 0 && colon <= 40) return t.slice(0, colon).trim();
+	const known = d && activityAt(text, d);
+	if (known) return known;
 	const first = t.split(/[.,;:(]/)[0].trim();
 	const words = first.split(/\s+/);
 	return words.length <= 6 ? first : `${words.slice(0, 5).join(' ')} …`;
 }
 
+/** Selbst vergebener Name: aufgeräumt und gekürzt; leer = Vorschlag behalten */
+export const cleanLabel = (input: string, suggestion: string) =>
+	[...input.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim()].slice(0, MAX_PHASE_LABEL).join('').trim() || suggestion;
+
 /** Jeder Schritt mit Zeitangabe wird eine Phase; Dauer = erste Zeit im Schritt. */
 export function suggestPhases(steps: { text: string }[]): PhaseSuggestion[] {
 	return steps.flatMap((s, i) => {
 		const d = findDurations(s.text)[0];
-		return d ? [{ step: i + 1, label: phaseLabel(s.text), seconds: d.seconds }] : [];
+		return d ? [{ step: i + 1, label: phaseLabel(s.text, d), seconds: d.seconds }] : [];
 	});
 }
 
