@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t, uiLocale } from '#lib/i18n/t.ts';
+	import { Copier } from '#lib/copy.svelte.ts';
 	import { unitLang } from '#lib/languages.ts';
 	import { dayDate, shoppingLine, type ShoppingItem } from '#lib/plan.ts';
 	import { buildIngredientList, fileName, toListItem, toPlainText } from '#lib/ingredient-list.ts';
@@ -80,10 +81,7 @@
 			// abgebrochen – nichts zu tun
 		}
 	}
-	async function copy() {
-		await navigator.clipboard.writeText(toPlainText(list));
-		flash('copy');
-	}
+	const copier = new Copier();
 	function download() {
 		const url = URL.createObjectURL(new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' }));
 		const a = Object.assign(document.createElement('a'), { href: url, download: fileName(list) });
@@ -215,7 +213,7 @@
 				<button name="target" value={target.id} class:primary={i === 0} disabled={!missing.length}>{into && target.id === 'rezeptkiste' ? t('shop.saveInto') : t(target.label)}</button>
 			{/each}
 			{#if canShare}<button type="button" onclick={share} disabled={!missing.length}>{t('shop.share')}</button>{/if}
-			<button type="button" onclick={copy} disabled={!missing.length}>{done === 'copy' ? t('plan.copied') : t('shop.copyText')}</button>
+			<button type="button" onclick={() => copier.copy(toPlainText(list))} disabled={!missing.length}>{copier.label(t('shop.copyText'))}</button>
 			<button type="button" onclick={download} disabled={!missing.length}>{done === 'file' ? t('shop.downloaded') : t('shop.download')}</button>
 		</div>
 		<p class="muted small-print">{t('shop.formatHint')}</p>

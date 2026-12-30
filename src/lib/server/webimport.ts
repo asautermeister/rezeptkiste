@@ -89,11 +89,6 @@ const allowPrivate = process.env.WEBIMPORT_ALLOW_PRIVATE === '1';
 
 export class ImportError extends Error {}
 
-/** Für Tests: ist die Adresse für den Import erlaubt? */
-export function isPublicAddress(address: string) {
-	return !blockedAddress(address);
-}
-
 function isBlocked(address: string) {
 	if (allowPrivate) return false;
 	return blockedAddress(address);

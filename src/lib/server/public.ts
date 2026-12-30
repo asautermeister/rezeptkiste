@@ -1,5 +1,6 @@
 import type { Course } from '#lib/course.ts';
 import type { Ingredient, Step } from '#lib/recipe.ts';
+import { USABLE } from '#lib/status.ts';
 import { config } from './config.ts';
 import { db } from './db.ts';
 import { getRecipe, listRecipes } from './recipes.ts';
@@ -11,7 +12,7 @@ import { getRecipe, listRecipes } from './recipes.ts';
  */
 
 /** SQL-Bedingung: Welche Rezepte dürfen ohne Anmeldung zu sehen sein? (Tabelle recipes als r) */
-const visible = () => `r.status IN ('ready', 'review')${config.publicRecipes?.all ? '' : ' AND r.public_at IS NOT NULL'}`;
+const visible = () => `r.status ${USABLE}${config.publicRecipes?.all ? '' : ' AND r.public_at IS NOT NULL'}`;
 
 const isVisible = (id: number) => publicEnabled() && !!db().prepare(`SELECT 1 FROM recipes r WHERE r.id = ? AND ${visible()}`).get(id);
 
@@ -27,7 +28,7 @@ export function shareState(id: number) {
 /** Freigeben – nur fertige oder noch ungeprüfte Rezepte. Erneutes Freigeben ändert nichts. */
 export function shareRecipe(id: number, personId: number): boolean {
 	db()
-		.prepare(`UPDATE recipes SET public_at = datetime('now'), public_by_id = ? WHERE id = ? AND public_at IS NULL AND status IN ('ready', 'review')`)
+		.prepare(`UPDATE recipes SET public_at = datetime('now'), public_by_id = ? WHERE id = ? AND public_at IS NULL AND status ${USABLE}`)
 		.run(personId, id);
 	return !!db().prepare('SELECT 1 FROM recipes WHERE id = ? AND public_at IS NOT NULL').get(id);
 }

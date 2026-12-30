@@ -205,6 +205,18 @@ button,
 .danger {
 	color: var(--danger);
 }
+/* Nur für Vorlesehilfen – bzw. Eingabefelder, die über ihre Beschriftung bedient werden */
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
 .small {
 	/* kleiner wirken, aber trotzdem 44 px hoch – Küche, Handy, mehlige Finger */
 	min-height: 44px;

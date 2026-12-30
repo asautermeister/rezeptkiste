@@ -2,17 +2,6 @@
 export const COURSES = ['hauptgericht', 'vorspeise', 'suppe', 'salat', 'beilage', 'nachspeise', 'gebaeck', 'sonstiges'] as const;
 export type Course = (typeof COURSES)[number];
 
-export const COURSE_LABEL: Record<Course, string> = {
-	hauptgericht: 'Hauptgericht',
-	vorspeise: 'Vorspeise',
-	suppe: 'Suppe',
-	salat: 'Salat',
-	beilage: 'Beilage',
-	nachspeise: 'Nachspeise',
-	gebaeck: 'Kuchen & Gebäck',
-	sonstiges: 'Sonstiges'
-};
-
 /** Gemeinsame Regel für Erkennung und Nachträge – süße Hauptgerichte sind der Knackpunkt. */
 export const COURSE_RULE = `Gang des Rezepts:
 - "hauptgericht": wird als Mahlzeit gegessen – auch süße Hauptgerichte wie Kaiserschmarrn, Dampfnudeln,

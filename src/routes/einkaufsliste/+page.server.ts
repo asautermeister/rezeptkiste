@@ -2,6 +2,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { translate } from '#lib/i18n/index.ts';
 import { addDays, combineIngredients, planFactor, isDay, today } from '#lib/plan.ts';
 import { plannableRecipes, planEntries } from '#lib/server/plan.ts';
+import { isUsable } from '#lib/status.ts';
 import { getRecipe } from '#lib/server/recipes.ts';
 import { IngredientListSchema } from '#lib/ingredient-list.ts';
 import { shoppingLists } from '#lib/server/shopping.ts';
@@ -25,7 +26,7 @@ function chosenRecipes(q: URLSearchParams, lang: string) {
 		const id = Number(v);
 		if (!v || !Number.isInteger(id) || seen.has(id) || seen.size >= MAX_RECIPES) return [];
 		const r = getRecipe(id, lang);
-		if (!r || (r.status !== 'ready' && r.status !== 'review')) return [];
+		if (!r || !isUsable(r.status)) return [];
 		seen.add(id);
 		const n = servings[i];
 		return [{ id, title: r.title, servings: n > 0 && n <= 1000 ? n : null, recipe_servings: r.servings_qty, servings_unit: r.servings_unit, ingredients: r.ingredients }];

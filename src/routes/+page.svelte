@@ -5,6 +5,7 @@
 	import Dice from '#lib/components/Dice.svelte';
 	import Placeholder from '#lib/components/Placeholder.svelte';
 	import { page } from '$app/state';
+	import { isUsable } from '#lib/status.ts';
 	import { rememberList } from '#lib/browse.ts';
 	import type { PageProps } from './$types';
 
@@ -41,7 +42,7 @@
 	// Reihenfolge fürs Blättern in der Detailansicht merken (mit aktueller Suche und Filter)
 	$effect(() => {
 		rememberList(
-			data.recipes.filter((r) => r.status === 'ready' || r.status === 'review'),
+			data.recipes.filter((r) => isUsable(r.status)),
 			page.url.pathname + page.url.search
 		);
 	});

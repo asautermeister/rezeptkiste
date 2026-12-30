@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getAccount, hashPassword, randomChars, type Account } from './accounts.ts';
+import { cleanName, getAccount, hashPassword, randomChars, type Account } from './accounts.ts';
 import { db } from './db.ts';
 
 /**
@@ -38,9 +38,8 @@ export function checkSetupCode(input: string) {
 
 /** Ersten Admin anlegen – nur, solange es wirklich noch niemanden gibt (auch bei gleichzeitigen Anfragen). */
 export async function createFirstAdmin(name: string, pw: string): Promise<{ account?: Account; error?: string }> {
-	const clean = name.trim().replace(/\s+/g, ' ');
-	if (!clean) return { error: 'Bitte gib deinen Namen ein.' };
-	if (clean.length > 40) return { error: 'Der Name ist zu lang (max. 40 Zeichen).' };
+	const { clean, error } = cleanName(name);
+	if (error) return { error };
 	const hash = await hashPassword(pw);
 	const id = db().transaction(() => {
 		if ((db().prepare('SELECT COUNT(*) AS n FROM persons').get() as { n: number }).n > 0) return null;

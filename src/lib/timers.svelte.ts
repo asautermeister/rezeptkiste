@@ -16,8 +16,6 @@ export interface Timer {
 	step: number;
 	seconds: number;
 	endsAt: number;
-	/** Klingeln quittiert */
-	acknowledged?: boolean;
 }
 
 const KEY = 'rk-timer';
@@ -69,7 +67,7 @@ export function remaining(t: Timer, now = timers.now) {
 }
 
 export function isRinging(t: Timer, now = timers.now) {
-	return !t.acknowledged && t.endsAt <= now;
+	return t.endsAt <= now;
 }
 
 export function timerFor(recipeId: number, step: number, seconds: number) {
@@ -107,7 +105,6 @@ export function addMinute(id: string) {
 	if (!t) return;
 	// Abgelaufen? Dann ab jetzt eine Minute
 	t.endsAt = Math.max(t.endsAt, Date.now()) + 60_000;
-	t.acknowledged = false;
 	save(timers.list);
 	syncWakeLock();
 	changed(id);
@@ -236,8 +233,4 @@ export function ring() {
 		osc.start(s);
 		osc.stop(s + 0.25);
 	}
-}
-
-export function acknowledge(id: string) {
-	stopTimer(id);
 }

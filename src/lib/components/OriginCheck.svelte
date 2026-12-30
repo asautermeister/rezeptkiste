@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { Copier } from '#lib/copy.svelte.ts';
 	import { t } from '#lib/i18n/t.ts';
 
 	/**
@@ -10,7 +11,7 @@
 	let { setup = false }: { /** Ersteinrichtung: eine „gewohnte Adresse“ gibt es noch nicht */ setup?: boolean } = $props();
 
 	let origin = $state<string | null>(null);
-	let copied = $state(false);
+	const copier = new Copier();
 	let line = $derived(`ORIGIN=${origin}`);
 	let input = $state<HTMLInputElement>();
 
@@ -24,15 +25,7 @@
 	});
 
 	async function copy() {
-		try {
-			await navigator.clipboard.writeText(line);
-		} catch {
-			// ohne HTTPS gibt es keine Zwischenablage-API: Feld markieren und klassisch kopieren
-			input?.select();
-			if (!document.execCommand?.('copy')) return;
-		}
-		copied = true;
-		setTimeout(() => (copied = false), 2500);
+		if (!(await copier.copy(line))) input?.select();
 	}
 </script>
 
@@ -43,7 +36,7 @@
 		<p>{setup ? t('origin.setup') : t('origin.admin')}</p>
 		<div class="copy">
 			<input bind:this={input} readonly value={line} aria-label="ORIGIN" onfocus={(e) => e.currentTarget.select()} />
-			<button type="button" onclick={copy}>{copied ? t('share.copied') : t('origin.copy')}</button>
+			<button type="button" onclick={copy}>{copier.label(t('origin.copy'))}</button>
 		</div>
 	</section>
 {/if}

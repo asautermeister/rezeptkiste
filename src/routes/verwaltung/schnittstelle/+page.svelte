@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { Copier } from '#lib/copy.svelte.ts';
 	import { t, uiLang, uiLocale } from '#lib/i18n/t.ts';
 	import { msg } from '#lib/i18n/messages.ts';
 	import type { PageProps } from './$types';
@@ -13,17 +14,10 @@
 	const when = (s: string) => (mounted ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '…');
 
 	let field = $state<HTMLInputElement>();
-	let copied = $state(false);
+	const copier = new Copier();
 	async function copy(token: string) {
-		try {
-			await navigator.clipboard.writeText(token);
-		} catch {
-			// ohne Zwischenablage (kein HTTPS): Feld markieren
-			field?.select();
-			document.execCommand?.('copy');
-		}
-		copied = true;
-		setTimeout(() => (copied = false), 2500);
+		// Klappt es nicht, ist das Token wenigstens schon markiert
+		if (!(await copier.copy(token))) field?.select();
 	}
 </script>
 
@@ -40,7 +34,7 @@
 	<section class="card stack created" role="status">
 		<h2>{t('api.createdFor', form.created.name)}</h2>
 		<label>{t('api.token')}<input bind:this={field} readonly value={form.created.token} onfocus={(e) => e.currentTarget.select()} /></label>
-		<button type="button" class="primary" onclick={() => copy(form.created!.token)}>{copied ? t('share.copied') : t('api.copy')}</button>
+		<button type="button" class="primary" onclick={() => copy(form.created!.token)}>{copier.label(t('api.copy'))}</button>
 		<p class="muted">{t('api.once')}</p>
 	</section>
 {/if}

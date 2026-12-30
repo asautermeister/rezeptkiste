@@ -2,17 +2,9 @@ import { msg } from '#lib/i18n/messages.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { MIN_PASSWORD, passwordProblem } from '#lib/server/accounts.ts';
 import { oidcOnly } from '#lib/server/oidc.ts';
-import { codeLimiter, createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
+import { clientIp, codeLimiter, createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { checkSetupCode, createFirstAdmin, needsSetup } from '#lib/server/setup.ts';
 import type { Actions, PageServerLoad } from './$types';
-
-function clientIp(getClientAddress: () => string) {
-	try {
-		return getClientAddress();
-	} catch {
-		return 'unbekannt';
-	}
-}
 
 export const load: PageServerLoad = () => {
 	if (!needsSetup()) redirect(303, '/');

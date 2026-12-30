@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { encode } from 'uqr';
+	import { Copier } from '#lib/copy.svelte.ts';
 	import { t } from '#lib/i18n/t.ts';
 
 	/**
@@ -14,7 +15,7 @@
 	let address = $state<HTMLElement>();
 	let opened = $state(false);
 	let canShare = $state(false);
-	let copied = $state(false);
+	const copier = new Copier();
 
 	export function open() {
 		canShare = typeof navigator.share === 'function';
@@ -27,15 +28,8 @@
 	const path = $derived(qr?.data.flatMap((row, y) => row.flatMap((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : []))).join(''));
 
 	async function copy() {
-		try {
-			await navigator.clipboard.writeText(url);
-			copied = true;
-		} catch {
-			// ohne HTTPS gibt es keine Zwischenablage: Adresse markieren und auf dem alten Weg kopieren
-			getSelection()?.selectAllChildren(address!);
-			copied = document.execCommand?.('copy') ?? false;
-		}
-		if (copied) setTimeout(() => (copied = false), 2500);
+		// Klappt es nicht, ist die Adresse wenigstens schon markiert
+		if (!(await copier.copy(url))) getSelection()?.selectAllChildren(address!);
 	}
 
 	async function share() {
@@ -63,7 +57,7 @@
 		<p class="muted">{hint}</p>
 		<p class="address" bind:this={address}>{url}</p>
 		<div class="actions">
-			<button type="button" class="small" class:primary={!canShare} onclick={copy}>{copied ? t('share.copied') : t('share.copy')}</button>
+			<button type="button" class="small" class:primary={!canShare} onclick={copy}>{copier.label(t('share.copy'))}</button>
 			{#if canShare}<button type="button" class="small primary" onclick={share}>{t('share.share')}</button>{/if}
 		</div>
 		{@render children?.()}
