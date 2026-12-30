@@ -84,7 +84,7 @@ Modell, Token-Verbrauch und Rohantwort jeder Erkennung stehen in der Tabelle `jo
 
 `RECIPE_LANGUAGES` (Standard `de`, auch unter *Verwaltung → Sprachen*) legt fest, in
 welchen Sprachen die Rezepte vorliegen – zur Wahl stehen Deutsch, Englisch, Französisch, Italienisch, Spanisch,
-Niederländisch, Kroatisch/Bosnisch/Serbisch und Türkisch. Das Original bleibt immer erhalten und wird bearbeitet;
+Niederländisch, Kroatisch/Bosnisch/Serbisch, Türkisch und Albanisch. Das Original bleibt immer erhalten und wird bearbeitet;
 für jede weitere Sprache übersetzt die KI nach dem Erkennen und nach jeder Änderung im Hintergrund (nur der Text,
 Mengen und Einheiten bleiben beim Original). Ändert sich das Original, wird die alte Übersetzung nicht mehr gezeigt,
 bis die neue da ist. Ältere Rezepte übersetzt „Rezepte übersetzen“ unter *Verwaltung → Sprachen*. Jede Person wählt unter
