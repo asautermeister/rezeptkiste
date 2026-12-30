@@ -1,17 +1,18 @@
 /**
  * Sprachen, in denen Rezepte gespeichert werden können. Das Original bleibt immer erhalten; für jede
  * weitere eingestellte Sprache legt die KI im Hintergrund eine Übersetzung an.
+ * label: Name in der Sprache selbst; de/en: Name in der Oberfläche. Im Code kommt eine neue Sprache nur hier dazu.
  */
 export const LANGUAGES = [
-	{ code: 'de', label: 'Deutsch', de: 'Deutsch' },
-	{ code: 'en', label: 'English', de: 'Englisch' },
-	{ code: 'fr', label: 'Français', de: 'Französisch' },
-	{ code: 'it', label: 'Italiano', de: 'Italienisch' },
-	{ code: 'es', label: 'Español', de: 'Spanisch' },
-	{ code: 'nl', label: 'Nederlands', de: 'Niederländisch' },
-	{ code: 'hr', label: 'Hrvatski / Bosanski / Srpski', de: 'Kroatisch/Bosnisch/Serbisch' },
-	{ code: 'tr', label: 'Türkçe', de: 'Türkisch' },
-	{ code: 'sq', label: 'Shqip', de: 'Albanisch' }
+	{ code: 'de', label: 'Deutsch', de: 'Deutsch', en: 'German' },
+	{ code: 'en', label: 'English', de: 'Englisch', en: 'English' },
+	{ code: 'fr', label: 'Français', de: 'Französisch', en: 'French' },
+	{ code: 'it', label: 'Italiano', de: 'Italienisch', en: 'Italian' },
+	{ code: 'es', label: 'Español', de: 'Spanisch', en: 'Spanish' },
+	{ code: 'nl', label: 'Nederlands', de: 'Niederländisch', en: 'Dutch' },
+	{ code: 'hr', label: 'Hrvatski / Bosanski / Srpski', de: 'Kroatisch/Bosnisch/Serbisch', en: 'Croatian/Bosnian/Serbian' },
+	{ code: 'tr', label: 'Türkçe', de: 'Türkisch', en: 'Turkish' },
+	{ code: 'sq', label: 'Shqip', de: 'Albanisch', en: 'Albanian' }
 ] as const;
 
 export type LangCode = (typeof LANGUAGES)[number]['code'];
@@ -63,8 +64,8 @@ export function intlName(code: string, inLang: string): string {
 /** Name der Sprache in ihr selbst („English“) – für die Auswahl. Unbekannte Codes bleiben, wie sie sind. */
 export const langLabel = (code: string) => LANGUAGES.find((l) => l.code === code)?.label ?? intlName(code, code).replace(/^./, (c) => c.toUpperCase());
 
-/** Name auf Deutsch („Englisch“) – für Texte wie „übersetzt aus dem Englischen“. */
-export const langNameDe = (code: string) => LANGUAGES.find((l) => l.code === code)?.de ?? code;
+/** Name in der Sprache der Oberfläche („Englisch“ bzw. „English“) – für Texte wie „übersetzt aus …“. */
+export const langName = (code: string, ui: 'de' | 'en') => LANGUAGES.find((l) => l.code === code)?.[ui] ?? intlName(code, ui);
 
 /** Einheiten und Zahlen gibt es auf Deutsch und Englisch; alle anderen Sprachen bekommen die englischen. */
 export const unitLang = (code: string): 'de' | 'en' => (code === 'de' ? 'de' : 'en');

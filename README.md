@@ -27,7 +27,7 @@ kochen und ergänzen. Das Originalfoto bleibt immer erhalten.
 - **Finden:** Suche und Filter nach Gang, Kategorien und Zeit.
 - **Teilen:** als PDF, das meist auf eine Seite passt.
 - **Gemeinsam nutzen:** eigene Konten per Einladungslink, „Rezept von Oma Hilde“, Foto vom fertigen Gericht.
-- **Übersetzen:** Rezepte in bis zu acht Sprachen, Oberfläche auf Deutsch und Englisch.
+- **Übersetzen:** Rezepte in bis zu neun Sprachen, Oberfläche auf Deutsch und Englisch.
 - **Mitnehmen:** lässt sich auf dem Handy als App installieren, hell und dunkel.
 
 ## Zusatzfunktionen

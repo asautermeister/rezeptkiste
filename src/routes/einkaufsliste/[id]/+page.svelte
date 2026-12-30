@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { Copier } from '#lib/copy.svelte.ts';
 	import { t } from '#lib/i18n/t.ts';
 	import type { PageProps } from './$types';
 
@@ -7,17 +8,14 @@
 	const l = $derived(data.list);
 	const open = $derived(l.items.filter((i) => !i.done).length);
 
-	let copied = $state(false);
-	async function copyList() {
-		await navigator.clipboard.writeText(
+	const copier = new Copier();
+	const copyList = () =>
+		copier.copy(
 			l.items
 				.filter((i) => !i.done)
 				.map((i) => `- ${i.text}`)
 				.join('\n')
 		);
-		copied = true;
-		setTimeout(() => (copied = false), 2000);
-	}
 </script>
 
 <svelte:head><title>{l.title} · Rezeptkiste</title></svelte:head>
@@ -61,7 +59,7 @@
 </section>
 
 <div class="actions">
-	<button type="button" class="small" onclick={copyList} disabled={!open}>{copied ? t('plan.copied') : t('plan.copy')}</button>
+	<button type="button" class="small" onclick={copyList} disabled={!open}>{copier.label(t('plan.copy'))}</button>
 	<form method="POST" action="?/delete" onsubmit={(e) => !confirm(t('shop.deleteConfirm')) && e.preventDefault()}>
 		<button class="small danger">{t('shop.delete')}</button>
 	</form>

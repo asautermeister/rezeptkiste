@@ -10,8 +10,7 @@ import { contentHash } from './content-hash.ts';
 import type { TranslateInput } from './extractor/types.ts';
 import { personId } from './persons.ts';
 import type { PhotoRow } from './photos.ts';
-
-export type RecipeStatus = 'processing' | 'review' | 'ready' | 'error';
+import { isUsable, USABLE, type RecipeStatus } from '#lib/status.ts';
 
 export interface RecipeListItem {
 	id: number;
@@ -197,7 +196,7 @@ export function filterOptions() {
 	const all = db()
 		.prepare(
 			`SELECT t.key, COUNT(*) AS n FROM tags t JOIN recipe_tags rt ON rt.tag_id = t.id
-			 JOIN recipes r ON r.id = rt.recipe_id AND r.status IN ('ready', 'review')
+			 JOIN recipes r ON r.id = rt.recipe_id AND r.status ${USABLE}
 			 GROUP BY t.id ORDER BY n DESC, t.key COLLATE NOCASE`
 		)
 		.all() as TagOption[];
@@ -206,13 +205,13 @@ export function filterOptions() {
 		.filter((g) => g.tags.length);
 	const courses = db()
 		.prepare(
-			`SELECT course AS key, COUNT(*) AS n FROM recipes WHERE course IS NOT NULL AND status IN ('ready', 'review')
+			`SELECT course AS key, COUNT(*) AS n FROM recipes WHERE course IS NOT NULL AND status ${USABLE}
 			 GROUP BY course`
 		)
 		.all() as { key: Course; n: number }[];
 	courses.sort((a, b) => COURSES.indexOf(a.key) - COURSES.indexOf(b.key));
 	const quick = (
-		db().prepare(`SELECT COUNT(*) AS n FROM recipes r WHERE status IN ('ready', 'review') AND ${QUICK}`).get() as { n: number }
+		db().prepare(`SELECT COUNT(*) AS n FROM recipes r WHERE status ${USABLE} AND ${QUICK}`).get() as { n: number }
 	).n;
 	const creators = (
 		db()
@@ -504,7 +503,7 @@ export function recipesWithIngredients(): {
 					(SELECT rp.photo_id FROM recipe_photos rp JOIN photos p ON p.id = rp.photo_id
 				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id
 			 FROM recipes r JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
-			 WHERE r.status IN ('ready', 'review')`
+			 WHERE r.status ${USABLE}`
 		)
 		.all() as { id: number; title: string; ingredients: string; course: Course | null; thumb_photo_id: number | null }[];
 	return rows.map((r) => ({ ...r, ingredients: JSON.parse(r.ingredients) as Ingredient[] }));
@@ -517,7 +516,7 @@ export function recipesToClassify(limit = 1000) {
 			`SELECT r.id, c.title, c.description, c.ingredients, c.steps,
 				(SELECT group_concat(t.key, '|') FROM recipe_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.recipe_id = r.id) AS tags
 			 FROM recipes r JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
-			 WHERE (r.course IS NULL OR r.tags_version < ?) AND r.status IN ('review', 'ready') ORDER BY r.id LIMIT ?`
+			 WHERE (r.course IS NULL OR r.tags_version < ?) AND r.status ${USABLE} ORDER BY r.id LIMIT ?`
 		)
 		.all(TAG_VERSION, limit) as { id: number; title: string; description: string | null; ingredients: string; steps: string; tags: string | null }[];
 	return rows.map((r) => ({
@@ -533,7 +532,7 @@ export function recipesToClassify(limit = 1000) {
 export function countToClassify() {
 	return (
 		db()
-			.prepare(`SELECT COUNT(*) AS n FROM recipes WHERE (course IS NULL OR tags_version < ?) AND status IN ('review', 'ready')`)
+			.prepare(`SELECT COUNT(*) AS n FROM recipes WHERE (course IS NULL OR tags_version < ?) AND status ${USABLE}`)
 			.get(TAG_VERSION) as { n: number }
 	).n;
 }
@@ -574,7 +573,7 @@ const cardSelect = (lang?: string | null) => `
 			(SELECT rp.photo_id FROM recipe_photos rp JOIN photos p ON p.id = rp.photo_id
 				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id
 	FROM recipes r JOIN recipe_content c ON ${contentOn(lang)}
-	WHERE r.status IN ('review', 'ready')`;
+	WHERE r.status ${USABLE}`;
 
 /** Alle Hauptgerichte, die zum Filter passen („Was koche ich heute?“). */
 export function diceCandidates(opts: { vegetarian?: boolean; quick?: boolean; lang?: string | null }): DiceCard[] {
@@ -618,7 +617,7 @@ export interface Neighbor {
 
 /** Vorheriges/nächstes Rezept in der normalen Listen-Reihenfolge – fürs Blättern ohne Listen-Kontext. */
 export function neighbors(id: number, lang?: string | null): { prev: Neighbor | null; next: Neighbor | null } {
-	const list = listRecipes({ lang }).filter((r) => r.status === 'ready' || r.status === 'review');
+	const list = listRecipes({ lang }).filter((r) => isUsable(r.status));
 	const i = list.findIndex((r) => r.id === id);
 	const pick = (r: RecipeListItem | undefined) => (r ? { id: r.id, title: r.title } : null);
 	return i < 0 ? { prev: null, next: null } : { prev: pick(list[i - 1]), next: pick(list[i + 1]) };
@@ -662,7 +661,7 @@ export function recipesToTranslate(langs: string[] = config.recipeLanguages): nu
 		db()
 			.prepare(
 				`SELECT DISTINCT o.recipe_id AS id FROM recipe_content o
-				 JOIN recipes r ON r.id = o.recipe_id AND r.status IN ('review', 'ready')
+				 JOIN recipes r ON r.id = o.recipe_id AND r.status ${USABLE}
 				 JOIN json_each(?) l ON l.value <> o.lang
 				 WHERE o.is_original = 1 AND NOT EXISTS (
 					SELECT 1 FROM recipe_content t WHERE t.recipe_id = o.recipe_id AND t.lang = l.value AND t.source_hash = o.source_hash)

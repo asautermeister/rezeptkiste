@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { UiLang } from '#lib/i18n/index.ts';
 import { sourceLang } from '#lib/languages.ts';
+import { USABLE } from '#lib/status.ts';
 import type { Ingredient } from '#lib/recipe.ts';
 import { FILE_LANG, fileProblems, MAX_FILE_BYTES, recipeFile, RecipeFileSchema, type FileProblem, type FileRecipe } from '#lib/recipe-file.ts';
 import { TAG_VERSION } from '#lib/tags.ts';
@@ -123,7 +124,7 @@ export function importCheckedFile(token: string, person: { id: number; name: str
 
 /** Alle erkannten und fertigen Rezepte im Original, ohne Fotos und Übersetzungen */
 export function exportRecipes() {
-	const ids = db().prepare(`SELECT id FROM recipes WHERE status IN ('review', 'ready') ORDER BY id`).all() as { id: number }[];
+	const ids = db().prepare(`SELECT id FROM recipes WHERE status ${USABLE} ORDER BY id`).all() as { id: number }[];
 	return recipeFile(
 		ids.flatMap(({ id }) => {
 			const r = getRecipe(id);

@@ -135,11 +135,18 @@ export async function setPassword(id: number, pw: string) {
 	return getAccount(id)!;
 }
 
+/** Leerraum im Namen aufräumen und prüfen, ob er vorhanden und nicht zu lang ist. */
+export function cleanName(name: string): { clean: string; error?: string } {
+	const clean = name.trim().replace(/\s+/g, ' ');
+	if (!clean) return { clean, error: 'Bitte gib deinen Namen ein.' };
+	if (clean.length > 40) return { clean, error: 'Der Name ist zu lang (max. 40 Zeichen).' };
+	return { clean };
+}
+
 /** Neue Person oder bestehende ohne Passwort (alter Name aus der Zeit mit gemeinsamem Passwort). */
 export function claimName(name: string): { account?: Account; error?: string } {
-	const clean = name.trim().replace(/\s+/g, ' ');
-	if (!clean) return { error: 'Bitte gib deinen Namen ein.' };
-	if (clean.length > 40) return { error: 'Der Name ist zu lang (max. 40 Zeichen).' };
+	const { clean, error } = cleanName(name);
+	if (error) return { error };
 	const existing = findAccount(clean);
 	if (existing) {
 		if (hasOwnLogin(existing) || existing.disabled) return { error: `„${existing.name}“ ist schon vergeben. Bitte einen anderen Namen wählen.` };
@@ -167,9 +174,9 @@ export function setUiLanguage(id: number, lang: string | null) {
 }
 
 export function renameAccount(id: number, name: string): string | null {
-	const clean = name.trim().replace(/\s+/g, ' ');
+	const { clean, error } = cleanName(name);
 	if (!clean) return 'Der Name darf nicht leer sein.';
-	if (clean.length > 40) return 'Der Name ist zu lang (max. 40 Zeichen).';
+	if (error) return error;
 	const other = findAccount(clean);
 	if (other && other.id !== id) return `„${other.name}“ gibt es schon.`;
 	db().transaction(() => {

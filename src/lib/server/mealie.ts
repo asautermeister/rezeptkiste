@@ -327,10 +327,6 @@ export function isImported(mealieId: string) {
 	return !!db().prepare('SELECT 1 FROM mealie_imports WHERE mealie_id = ?').get(mealieId);
 }
 
-export function importedCount() {
-	return (db().prepare('SELECT COUNT(*) AS n FROM mealie_imports').get() as { n: number }).n;
-}
-
 /** Ein Mealie-Rezept als neues Rezept (Status „zu prüfen“) anlegen, mit Bild. */
 export async function importMealieRecipe(slug: string, by: string): Promise<number> {
 	const r = await getJson<MealieRecipe>(`/api/recipes/${encodeURIComponent(slug)}`);

@@ -1,6 +1,7 @@
 import type { Ingredient } from '#lib/recipe.ts';
 import type { Course } from '#lib/course.ts';
 import { isDay, MAX_PER_DAY } from '#lib/plan.ts';
+import { USABLE } from '#lib/status.ts';
 import { db } from './db.ts';
 import { contentOn } from './recipes.ts';
 
@@ -55,7 +56,7 @@ export function addPlanEntry(day: string, recipeId: number, personId: number | n
 	if (!isDay(day)) throw new PlanError('plan.errDay');
 	const d = db();
 	return d.transaction(() => {
-		const exists = d.prepare(`SELECT 1 FROM recipes WHERE id = ? AND status IN ('ready', 'review')`).get(recipeId);
+		const exists = d.prepare(`SELECT 1 FROM recipes WHERE id = ? AND status ${USABLE}`).get(recipeId);
 		if (!exists) throw new PlanError('plan.errRecipe');
 		const { n, last } = d
 			.prepare('SELECT COUNT(*) AS n, COALESCE(MAX(position), -1) AS last FROM plan_entries WHERE day = ?')
@@ -84,7 +85,7 @@ export function plannableRecipes(lang: string): { id: number; title: string }[] 
 	return db()
 		.prepare(
 			`SELECT r.id, c.title FROM recipes r JOIN recipe_content c ON ${contentOn(lang)}
-			 WHERE r.status IN ('ready', 'review') ORDER BY c.title COLLATE NOCASE`
+			 WHERE r.status ${USABLE} ORDER BY c.title COLLATE NOCASE`
 		)
 		.all() as { id: number; title: string }[];
 }

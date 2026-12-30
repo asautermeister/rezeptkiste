@@ -1,16 +1,8 @@
 import { msg } from '#lib/i18n/messages.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { findOpenInvite, MIN_PASSWORD, passwordProblem, redeemInvite } from '#lib/server/accounts.ts';
-import { codeLimiter, createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
+import { clientIp, codeLimiter, createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
-
-function clientIp(getClientAddress: () => string) {
-	try {
-		return getClientAddress();
-	} catch {
-		return 'unbekannt';
-	}
-}
 
 export const load: PageServerLoad = ({ params, getClientAddress, locals }) => {
 	if (!codeLimiter.allowed(clientIp(getClientAddress))) return { state: 'limit' as const };

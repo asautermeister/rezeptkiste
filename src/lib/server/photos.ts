@@ -52,7 +52,7 @@ function dir(sub: string) {
 /** Speichert das Original unverändert und erzeugt Anzeigeversionen (WebP, ohne EXIF). */
 export async function savePhoto(
 	file: File,
-	opts: { kind?: string; uploadedBy?: string; cookbookId?: number | null; page?: string | null; allowPdf?: boolean } = {}
+	opts: { kind?: string; uploadedBy?: string; page?: string | null; allowPdf?: boolean } = {}
 ): Promise<PhotoRow> {
 	if (file.size > MAX_UPLOAD_BYTES) throw new Error(`${file.name}: Datei ist zu groß (max. 25 MB)`);
 	const buf = Buffer.from(await file.arrayBuffer());
@@ -88,8 +88,8 @@ export async function savePhoto(
 
 	const row = db()
 		.prepare(
-			`INSERT INTO photos (sha256, file, mime, width, height, kind, cookbook_id, page, uploaded_by)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`
+			`INSERT INTO photos (sha256, file, mime, width, height, kind, page, uploaded_by)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`
 		)
 		.get(
 			sha256,
@@ -98,7 +98,6 @@ export async function savePhoto(
 			width,
 			height,
 			opts.kind ?? 'original',
-			opts.cookbookId ?? null,
 			opts.page ?? null,
 			opts.uploadedBy ?? null
 		) as PhotoRow;
@@ -112,7 +111,7 @@ export async function savePhoto(
 async function savePdf(
 	buf: Buffer,
 	name: string,
-	opts: { kind?: string; uploadedBy?: string; cookbookId?: number | null; page?: string | null }
+	opts: { kind?: string; uploadedBy?: string; page?: string | null }
 ): Promise<PhotoRow> {
 	if (buf.length > MAX_PDF_BYTES) throw new Error(`${name}: PDF ist zu groß (max. 12 MB)`);
 	const pages = pdfPageCount(buf);
@@ -127,10 +126,10 @@ async function savePdf(
 	fs.writeFileSync(path.join(dir('orig'), fileName), buf);
 	return db()
 		.prepare(
-			`INSERT INTO photos (sha256, file, mime, width, height, kind, cookbook_id, page, uploaded_by)
-			 VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?) RETURNING *`
+			`INSERT INTO photos (sha256, file, mime, width, height, kind, page, uploaded_by)
+			 VALUES (?, ?, ?, NULL, NULL, ?, ?, ?) RETURNING *`
 		)
-		.get(sha256, fileName, PDF_MIME, opts.kind ?? 'original', opts.cookbookId ?? null, opts.page ?? null, opts.uploadedBy ?? null) as PhotoRow;
+		.get(sha256, fileName, PDF_MIME, opts.kind ?? 'original', opts.page ?? null, opts.uploadedBy ?? null) as PhotoRow;
 }
 
 export function getPhoto(id: number) {

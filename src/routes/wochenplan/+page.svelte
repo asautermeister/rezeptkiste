@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { t, uiLocale } from '#lib/i18n/t.ts';
+	import { Copier } from '#lib/copy.svelte.ts';
 	import { unitLang } from '#lib/languages.ts';
 	import { dayDate, shoppingLine, type ShoppingItem } from '#lib/plan.ts';
 	import { qtyToInput } from '#lib/qty.ts';
@@ -36,12 +37,8 @@
 	}
 	const focus = (el: HTMLInputElement) => el.focus();
 
-	let copied = $state<string | null>(null);
-	async function copyList(day: string, items: ShoppingItem[]) {
-		await navigator.clipboard.writeText(items.map((s) => `- ${line(s)}`).join('\n'));
-		copied = day;
-		setTimeout(() => copied === day && (copied = null), 2000);
-	}
+	const copier = new Copier();
+	const copyList = (day: string, items: ShoppingItem[]) => copier.copy(items.map((s) => `- ${line(s)}`).join('\n'), day);
 </script>
 
 <svelte:head><title>{t('plan.title')} · Rezeptkiste</title></svelte:head>
@@ -186,7 +183,7 @@
 							</ul>
 						{/if}
 						<button type="button" class="button small" onclick={() => copyList(d.day, d.shopping)}>
-							{copied === d.day ? t('plan.copied') : t('plan.copy')}
+							{copier.label(t('plan.copy'), d.day)}
 						</button>
 					{:else}
 						<p class="muted">{t('plan.noIngredients')}</p>

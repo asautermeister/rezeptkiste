@@ -1,4 +1,4 @@
-import { intlName } from '../languages.ts';
+import { langName } from '../languages.ts';
 
 /** Texte der Oberfläche auf Deutsch – Quelle der Schlüssel. Mit Zahlen/Namen: als Funktion. */
 const de = {
@@ -70,6 +70,7 @@ const de = {
 	'pw.show': "Passwort anzeigen",
 	'share.share': "Teilen …",
 	'share.copied': "✓ Kopiert",
+	'share.copyFailed': "Kopieren ging nicht",
 	'share.copy': "Link kopieren",
 	'share.email': "E-Mail",
 	'share.once': "Der Link funktioniert genau einmal. Wer ihn hat, kann ihn einlösen – also nur direkt an die Person schicken.",
@@ -207,7 +208,7 @@ const de = {
 	'recipe.dishAlt': (title: string) => `Foto vom fertigen Gericht: ${title}`,
 	'recipe.langLabel': "Sprache des Rezepts",
 	'recipe.translationPending': "Übersetzung folgt",
-	'recipe.translatedFrom': (code: string) => `Automatisch übersetzt aus dem Original (${({ de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', nl: 'Niederländisch', hr: 'Kroatisch/Bosnisch/Serbisch', tr: 'Türkisch', sq: 'Albanisch' } as Record<string, string>)[code] ?? intlName(code, 'de')}).`,
+	'recipe.translatedFrom': (code: string) => `Automatisch übersetzt aus dem Original (${langName(code, 'de')}).`,
 	'recipe.showOriginal': "Original zeigen",
 	'import.title': "Importierte Fassung",
 	'import.intro': "So wurde das Rezept importiert. Spätere Änderungen am Rezept stehen hier nicht.",
@@ -319,7 +320,7 @@ const de = {
 	'edit.edit': "Rezept bearbeiten",
 	'edit.hidePhoto': "Foto ausblenden",
 	'edit.showOriginal': "Original anzeigen",
-	'edit.editingOriginal': (code: string) => `Du bearbeitest das Original (${({ de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', nl: 'Niederländisch', hr: 'Kroatisch/Bosnisch/Serbisch', tr: 'Türkisch', sq: 'Albanisch' } as Record<string, string>)[code] ?? intlName(code, 'de')}). Die Übersetzungen erstellt die KI nach dem Speichern neu.`,
+	'edit.editingOriginal': (code: string) => `Du bearbeitest das Original (${langName(code, 'de')}). Die Übersetzungen erstellt die KI nach dem Speichern neu.`,
 	'edit.reviewNotice': (original: boolean) => `Bitte mit dem ${original ? 'Original' : 'Rezept auf der Webseite'} vergleichen und Fehler korrigieren. Mit „Speichern“ gilt das Rezept als geprüft.`,
 	'edit.title': "Titel",
 	'edit.description': "Beschreibung",
@@ -785,7 +786,6 @@ const de = {
 	'plan.asNeeded': "nach Bedarf",
 	'plan.forRecipes': (s: string) => `für ${s}`,
 	'plan.copy': "Liste kopieren",
-	'plan.copied': "Kopiert",
 	'plan.schedule': "Einplanen",
 	'plan.scheduleLabel': "Im Wochenplan einplanen am",
 	'plan.noRecipes': "Noch keine Rezepte in der Kiste.",

@@ -4,6 +4,7 @@ import { fail, redirect } from '@sveltejs/kit';
 import { authenticate, sharedLoginEnabled } from '#lib/server/accounts.ts';
 import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
 import {
+	clientIp,
 	checkPassword,
 	createSessionToken,
 	loginAllowed,
@@ -40,12 +41,7 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const name = String(form.get('name') ?? '').trim().slice(0, 40);
 		const password = String(form.get('password') ?? '');
-		let ip = 'unbekannt';
-		try {
-			ip = getClientAddress();
-		} catch {
-			// ohne Proxy-Header (z. B. direkter Zugriff auf den Container) – gemeinsames Limit
-		}
+		const ip = clientIp(getClientAddress);
 
 		if (!loginAllowed(ip, name)) return fail(429, { name, error: msg(locals.uiLang, 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.') });
 		if (!name) return fail(400, { name, error: msg(locals.uiLang, 'Bitte gib deinen Namen ein.') });

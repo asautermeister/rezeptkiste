@@ -22,6 +22,7 @@
 	import { langLabel, unitLang } from '#lib/languages.ts';
 	import { addDays, dayDate, today } from '#lib/plan.ts';
 	import type { Snapshot } from '@sveltejs/kit';
+	import { isUsable } from '#lib/status.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -35,6 +36,7 @@
 		};
 	};
 	let r = $derived(data.recipe);
+	let usable = $derived(isUsable(r.status));
 	// Mengen und Einheiten in der Sprache der gezeigten Fassung (andere Sprachen: englisch)
 	const formatQty = (q: number | null) => fmtQty(q, unitLang(r.lang));
 	const unitLabel = (u: Parameters<typeof unitName>[0], q: number | null) => unitName(u, q, unitLang(r.lang));
@@ -412,20 +414,20 @@
 						<Icon name="timer" size={18} />Timer
 					</button>
 				{/if}
-				{#if data.features.backen && hasDurations && (data.baked || isBaking(r)) && (r.status === 'ready' || r.status === 'review')}
+				{#if data.features.backen && hasDurations && (data.baked || isBaking(r)) && usable}
 					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>{t('bake.bake')}</a>
 				{/if}
-				{#if data.features.wochenplan && (r.status === 'ready' || r.status === 'review')}
+				{#if data.features.wochenplan && usable}
 					<button type="button" class="small" aria-expanded={planning} onclick={() => (planning = !planning)}>
 						<span aria-hidden="true">📅</span>{t('plan.schedule')}
 					</button>
 				{/if}
-				{#if data.features.einkaufsliste && r.ingredients.length && (r.status === 'ready' || r.status === 'review')}
+				{#if data.features.einkaufsliste && r.ingredients.length && usable}
 					<a class="button small" href="/einkaufsliste?rezept={r.id}&portionen={servings && servings !== r.servings_qty ? servings : ''}">
 						<span aria-hidden="true">🛒</span>{t('shop.fromRecipe')}
 					</a>
 				{/if}
-				{#if data.share && (r.status === 'ready' || r.status === 'review')}
+				{#if data.share && usable}
 					{#if data.share.all || data.share.shared}
 						<a class="button small symbol" href="/oeffentlich/{r.id}" title={t('pubshare.openPage')} aria-label={t('pubshare.openPage')}>
 							<span aria-hidden="true">🌍</span>
@@ -738,13 +740,6 @@
 	}
 	.dish-form label {
 		font-weight: 600;
-	}
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		opacity: 0;
-		pointer-events: none;
 	}
 	.title-row {
 		display: flex;

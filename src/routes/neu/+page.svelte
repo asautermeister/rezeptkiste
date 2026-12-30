@@ -194,13 +194,6 @@
 	.pick label {
 		font-weight: 600;
 	}
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		opacity: 0;
-		pointer-events: none;
-	}
 	.previews {
 		list-style: none;
 		padding: 0;

@@ -3,12 +3,13 @@ import { msg } from '#lib/i18n/messages.ts';
 import { cleanLabel, parseHM, suggestPhases } from '#lib/bake.ts';
 import { startBake } from '#lib/server/bakes.ts';
 import { getRecipe } from '#lib/server/recipes.ts';
+import { isUsable } from '#lib/status.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { requireFeature } from '#lib/server/features.ts';
 
 function load_(id: number, lang?: string | null, ui: App.Locals['uiLang'] = 'de') {
 	const recipe = getRecipe(id, lang);
-	if (!recipe || (recipe.status !== 'ready' && recipe.status !== 'review')) error(404, msg(ui, 'Rezept nicht gefunden'));
+	if (!recipe || !isUsable(recipe.status)) error(404, msg(ui, 'Rezept nicht gefunden'));
 	return recipe;
 }
 

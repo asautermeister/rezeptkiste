@@ -1,4 +1,4 @@
-import { intlName } from '../languages.ts';
+import { langName } from '../languages.ts';
 import type { Dict } from './index.ts';
 
 const en: Dict = {
@@ -70,6 +70,7 @@ const en: Dict = {
 	'pw.show': "Show password",
 	'share.share': "Share …",
 	'share.copied': "✓ Copied",
+	'share.copyFailed': "Couldn’t copy",
 	'share.copy': "Copy link",
 	'share.email': "Email",
 	'share.once': "The link works exactly once. Whoever has it can use it – so only send it directly to the person.",
@@ -207,7 +208,7 @@ const en: Dict = {
 	'recipe.dishAlt': (title: string) => `Photo of the finished dish: ${title}`,
 	'recipe.langLabel': "Recipe language",
 	'recipe.translationPending': "Translation pending",
-	'recipe.translatedFrom': (code: string) => `Automatically translated from the original (${({ de: 'German', en: 'English', fr: 'French', it: 'Italian', es: 'Spanish', nl: 'Dutch', hr: 'Croatian/Bosnian/Serbian', tr: 'Turkish', sq: 'Albanian' } as Record<string, string>)[code] ?? intlName(code, 'en')}).`,
+	'recipe.translatedFrom': (code: string) => `Automatically translated from the original (${langName(code, 'en')}).`,
 	'recipe.showOriginal': "Show original",
 	'import.title': "Imported version",
 	'import.intro': "This is how the recipe was imported. Later changes to the recipe are not shown here.",
@@ -319,7 +320,7 @@ const en: Dict = {
 	'edit.edit': "Edit recipe",
 	'edit.hidePhoto': "Hide photo",
 	'edit.showOriginal': "Show original",
-	'edit.editingOriginal': (code: string) => `You are editing the original (${({ de: 'German', en: 'English', fr: 'French', it: 'Italian', es: 'Spanish', nl: 'Dutch', hr: 'Croatian/Bosnian/Serbian', tr: 'Turkish', sq: 'Albanian' } as Record<string, string>)[code] ?? intlName(code, 'en')}). The AI recreates the translations after saving.`,
+	'edit.editingOriginal': (code: string) => `You are editing the original (${langName(code, 'en')}). The AI recreates the translations after saving.`,
 	'edit.reviewNotice': (original: boolean) => `Please compare with the ${original ? 'original' : 'recipe on the website'} and correct mistakes. “Save” marks the recipe as reviewed.`,
 	'edit.title': "Title",
 	'edit.description': "Description",
@@ -785,7 +786,6 @@ const en: Dict = {
 	'plan.asNeeded': "as needed",
 	'plan.forRecipes': (s: string) => `for ${s}`,
 	'plan.copy': "Copy list",
-	'plan.copied': "Copied",
 	'plan.schedule': "Add to plan",
 	'plan.scheduleLabel': "Add to the meal plan on",
 	'plan.noRecipes': "No recipes in the box yet.",

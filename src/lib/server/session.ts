@@ -82,6 +82,15 @@ export function checkPassword(input: string) {
 	return crypto.timingSafeEqual(a, b);
 }
 
+/** Adresse für die Rate-Limits. Ohne Proxy-Header (z. B. direkter Zugriff auf den Container) gilt ein gemeinsames Limit. */
+export function clientIp(getClientAddress: () => string) {
+	try {
+		return getClientAddress();
+	} catch {
+		return 'unbekannt';
+	}
+}
+
 /** Einfaches Rate-Limit (im Speicher): max. Fehlversuche je Schlüssel (z. B. IP) in 15 Minuten. */
 export function rateLimiter(max: number) {
 	const attempts = new Map<string, { count: number; until: number }>();
