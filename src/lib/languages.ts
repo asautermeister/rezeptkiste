@@ -10,7 +10,8 @@ export const LANGUAGES = [
 	{ code: 'es', label: 'Español', de: 'Spanisch' },
 	{ code: 'nl', label: 'Nederlands', de: 'Niederländisch' },
 	{ code: 'hr', label: 'Hrvatski / Bosanski / Srpski', de: 'Kroatisch/Bosnisch/Serbisch' },
-	{ code: 'tr', label: 'Türkçe', de: 'Türkisch' }
+	{ code: 'tr', label: 'Türkçe', de: 'Türkisch' },
+	{ code: 'sq', label: 'Shqip', de: 'Albanisch' }
 ] as const;
 
 export type LangCode = (typeof LANGUAGES)[number]['code'];
