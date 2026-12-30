@@ -1,0 +1,19 @@
+# Einmal im Monat nach neuen Versionen schauen. Kleine Sprünge kommen gesammelt in einem PR, große
+# einzeln. Ganz frische Versionen warten eine Woche, falls sie zurückgezogen werden.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    labels: [intern]
+    groups:
+      kleine-updates:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    labels: [intern]
