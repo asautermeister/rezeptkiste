@@ -140,3 +140,10 @@ export function shoppingLine(s: ShoppingItem, lang: 'de' | 'en', asNeeded: strin
  */
 export const planFactor = (servings: number | null, recipeServings: number | null) =>
 	servings ? servings / (recipeServings || 1) : 1;
+
+/** Kleinste Menge, die der Knopf − erreicht */
+export const MIN_SERVINGS = 1 / 8;
+/** Eine Stufe weniger: 3 → 2 → 1 → ½ → ¼ → ⅛ */
+export const fewer = (n: number) => (n > 1 ? Math.ceil(n) - 1 : ([1 / 2, 1 / 4].find((x) => x < n) ?? MIN_SERVINGS));
+/** Eine Stufe mehr: ⅛ → ¼ → ½ → 1 → 2 → 3 */
+export const more = (n: number) => (n >= 1 ? Math.floor(n) + 1 : ([1 / 4, 1 / 2].find((x) => x > n) ?? 1));

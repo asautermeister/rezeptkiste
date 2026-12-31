@@ -20,7 +20,7 @@
 	import type { Ingredient } from '#lib/recipe.ts';
 	import { formatQty as fmtQty, toMetric, unitLabel as unitName, type UnitSystem } from '#lib/units.ts';
 	import { langLabel, unitLang } from '#lib/languages.ts';
-	import { addDays, dayDate, planFactor, today } from '#lib/plan.ts';
+	import { addDays, dayDate, fewer, MIN_SERVINGS, more, planFactor, today } from '#lib/plan.ts';
 	import type { Snapshot } from '@sveltejs/kit';
 	import { isUsable } from '#lib/status.ts';
 	import type { PageProps } from './$types';
@@ -50,14 +50,11 @@
 	let base = $derived(r.servings_qty || 1);
 	let current = $derived(servings ?? base);
 	let factor = $derived(planFactor(servings, r.servings_qty));
-	const setServings = (n: number) => (servings = n === base ? null : n);
-	/** Mengen auf einen Tipp: kleineres Brot oder doppelter Teig */
-	const PARTS = [
-		{ f: 0.25, sign: '¼', label: 'recipe.quarter' },
-		{ f: 0.5, sign: '½', label: 'recipe.half' },
-		{ f: 1, sign: '1×', label: 'recipe.whole' },
-		{ f: 2, sign: '2×', label: 'recipe.double' }
-	] as const;
+	/** Ein Schritt mit − oder +; an der Menge des Rezepts (z. B. 1½) führt kein Schritt vorbei */
+	function step(n: number) {
+		const between = base > Math.min(n, current) && base < Math.max(n, current);
+		servings = between || n === base ? null : n;
+	}
 
 	$effect(() => {
 		if (r.status !== 'processing') return;
@@ -484,21 +481,13 @@
 
 		{#snippet controls()}
 			<div class="controls">
-					{#if r.servings_qty}
+					{#if r.servings_qty || r.ingredients.some((i) => i.qty !== null)}
 						<div class="servings" role="group" aria-label={t('recipe.servings')}>
 							<button type="button" class="small" aria-label={t('home.less')}
-								disabled={current <= 1} onclick={() => setServings(Math.max(1, Math.ceil(current) - 1))}>−</button>
-							<span>{formatQty(current)} {r.servings_unit ?? ''}</span>
+								disabled={current <= MIN_SERVINGS} onclick={() => step(fewer(current))}>−</button>
+							<span>{formatQty(current)} {r.servings_qty ? (r.servings_unit ?? '') : t('plan.times')}</span>
 							<button type="button" class="small" aria-label={t('recipe.more')}
-								onclick={() => setServings(Math.floor(current) + 1)}>+</button>
-						</div>
-					{/if}
-					{#if r.ingredients.some((i) => i.qty !== null)}
-						<div class="parts" role="group" aria-label={t('recipe.amount')}>
-							{#each PARTS as p (p.f)}
-								<button type="button" class="small" aria-pressed={Math.abs(factor - p.f) < 1e-9} aria-label={t(p.label)} title={t(p.label)}
-									onclick={() => setServings(base * p.f)}>{p.sign}</button>
-							{/each}
+								onclick={() => step(more(current))}>+</button>
 						</div>
 					{/if}
 					<select bind:value={system} aria-label={t('recipe.units')}>
@@ -910,21 +899,6 @@
 		gap: 0.75rem;
 	}
 	.servings span {
-		font-weight: 600;
-	}
-	.parts {
-		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 0.4rem;
-	}
-	.parts button {
-		padding-inline: 0;
-		justify-content: center;
-	}
-	.parts button[aria-pressed='true'] {
-		background: var(--accent-soft);
-		border-color: var(--accent);
-		color: var(--accent);
 		font-weight: 600;
 	}
 	.scaled {

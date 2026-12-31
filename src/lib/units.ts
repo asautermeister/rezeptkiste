@@ -86,6 +86,8 @@ export function formatQty(qty: number | null, lang: Lang = 'de'): string {
 	const whole = Math.floor(qty);
 	const frac = qty - whole;
 	if (qty < 10) {
+		// eng gefasst, sonst würde aus 0,1 g ein Achtel
+		if (Math.abs(frac - 1 / 8) < 0.005) return whole > 0 ? `${whole}⅛` : '⅛';
 		for (const [v, s] of FRACTIONS) {
 			if (Math.abs(frac - v) < 0.04) return whole > 0 ? `${whole}${s}` : s;
 		}

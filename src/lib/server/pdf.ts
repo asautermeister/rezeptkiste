@@ -42,7 +42,8 @@ export function pdfText(s: string | null | undefined): string {
 	let out = '';
 	for (const ch of (s ?? '').normalize('NFC')) {
 		const code = ch.codePointAt(0)!;
-		if (REPLACE[ch] !== undefined) out += REPLACE[ch];
+		// „1⅓“ wird zu „1 1/3“, nicht zu „11/3“
+		if (REPLACE[ch] !== undefined) out += /\d$/.test(out) && /^\d/.test(REPLACE[ch]) ? ` ${REPLACE[ch]}` : REPLACE[ch];
 		else if (ch === '\n' || (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff) || WINANSI_EXTRA.has(ch)) out += ch;
 		else if (code >= 0x1f000 || (code >= 0x2600 && code <= 0x27bf) || ch === '️') continue; // Emoji weglassen
 		else out += '?';
