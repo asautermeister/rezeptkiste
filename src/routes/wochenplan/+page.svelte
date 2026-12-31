@@ -3,7 +3,7 @@
 	import { t, uiLocale } from '#lib/i18n/t.ts';
 	import { Copier } from '#lib/copy.svelte.ts';
 	import { unitLang } from '#lib/languages.ts';
-	import { dayDate, shoppingLine, type ShoppingItem } from '#lib/plan.ts';
+	import { dayDate, fewer, MIN_SERVINGS, more, shoppingLine, type ShoppingItem } from '#lib/plan.ts';
 	import { qtyToInput } from '#lib/qty.ts';
 	import Placeholder from '#lib/components/Placeholder.svelte';
 	import type { PageProps } from './$types';
@@ -95,7 +95,7 @@
 									aria-label={t('plan.servingsFor', e.title)}
 								>
 									<input type="hidden" name="id" value={e.id} />
-									<button name="set" value={String(Math.max(1, current - 1))} class="small step" disabled={current <= 1} aria-label={t('home.less')}>−</button>
+									<button name="set" value={String(fewer(current))} class="small step" disabled={current <= MIN_SERVINGS} aria-label={t('home.less')}>−</button>
 									<input
 										name="servings"
 										inputmode="decimal"
@@ -110,7 +110,7 @@
 										}}
 										aria-label={e.recipe_servings ? t('plan.servings') : t('plan.times')}
 									/>
-									<button name="set" value={String(Math.floor(current) + 1)} class="small step" aria-label={t('recipe.more')}>+</button>
+									<button name="set" value={String(more(current))} class="small step" aria-label={t('recipe.more')}>+</button>
 									<span class="muted">{e.recipe_servings ? (e.servings_unit ?? t('plan.servings')) : t('plan.times')}</span>
 								</form>
 							</div>
