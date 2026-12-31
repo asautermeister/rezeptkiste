@@ -23,7 +23,7 @@ import {
 	setRecipeStatus
 } from './recipes.ts';
 import { importMealieRecipe, isImported, listMealieRecipes } from './mealie.ts';
-import { ImportError, loadImage, loadRecipePage, type PdfLink } from './webimport.ts';
+import { ImportError, INSTAGRAM_HINT, isInstagram, loadImage, loadRecipePage, type PdfLink } from './webimport.ts';
 
 interface JobRow {
 	id: number;
@@ -188,7 +188,7 @@ async function importPage(payload: ImportPayload): Promise<ImportPage> {
 }
 
 const noRecipeText = (payload: ImportPayload) =>
-	payload.text ? 'Im eingefügten Text wurde kein Rezept gefunden.' : 'Auf der Seite wurde kein Rezept gefunden.';
+	payload.text ? 'Im eingefügten Text wurde kein Rezept gefunden.' : isInstagram(payload.url) ? INSTAGRAM_HINT : 'Auf der Seite wurde kein Rezept gefunden.';
 
 function recordExtraction(jobId: number, out: Extracted) {
 	db()
