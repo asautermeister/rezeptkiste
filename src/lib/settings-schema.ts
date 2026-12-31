@@ -91,6 +91,14 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				help: 'Andere Programme, z. B. Home Assistant, dürfen mit einem Zugriffstoken lesen: Wochenplan, Einkaufsliste, Rezeptvorschlag, Status, laufende Backvorgänge und Koch-Timer, die beiden letzten von allen Personen mit Namen. Tokens verwaltest du unter „Schnittstelle“.',
 				type: 'bool',
 				defaultOn: false
+			},
+			{
+				key: 'FEATURE_MCP',
+				label: 'MCP-Server für KI-Programme',
+				help: 'Eine KI am Rechner, z. B. Claude Code, darf mit einem Zugriffstoken Rezepte suchen und lesen, auf Wunsch auch den Wochenplan. Was sie abruft, geht an den Anbieter dieser KI.',
+				type: 'bool',
+				defaultOn: false,
+				when: { key: 'FEATURE_API', is: ['1'] }
 			}
 		]
 	},

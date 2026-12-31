@@ -14,7 +14,8 @@ export const FEATURES = {
 	einkaufsliste: 'FEATURE_EINKAUFSLISTE',
 	json: 'FEATURE_JSON',
 	nachtbackup: 'FEATURE_NACHTBACKUP',
-	api: 'FEATURE_API'
+	api: 'FEATURE_API',
+	mcp: 'FEATURE_MCP'
 } as const;
 
 export type Feature = keyof typeof FEATURES;
@@ -31,6 +32,7 @@ export function featureOfPath(path: string): Feature | null {
 	if (path.startsWith('/verwaltung/nachtbackup/')) return 'nachtbackup';
 	// Koch-Timer melden die Browser nur für die Schnittstelle
 	if (path === '/timer') return 'api';
+	if (path === '/api/mcp') return 'mcp';
 	if (path === '/api' || path.startsWith('/api/') || path === '/verwaltung/schnittstelle') return 'api';
 	return null;
 }

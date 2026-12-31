@@ -106,6 +106,11 @@ Anfangs aus. Eingeschaltet legt ein Admin unter *Verwaltung → Schnittstelle* Z
 Programme den Wochenplan, die neueste Einkaufsliste, einen Rezeptvorschlag, den Status, laufende Backvorgänge und Koch-Timer
 lesen dürfen. Backvorgänge und Koch-Timer sind dabei die aller Personen, mit Namen. Mehr dazu, auch ein Beispiel für Home Assistant: [Schnittstelle](schnittstelle.md).
 
+## MCP-Server für KI-Programme
+
+Anfangs aus, braucht die Schnittstelle. Eine KI am Rechner, z. B. Claude Code, sucht und liest dann mit einem Zugriffstoken
+Rezepte und auf Wunsch den Wochenplan. Ändern kann sie nichts. [Einrichten und Datenschutz](mcp.md).
+
 ## Kategorien
 
 Kategorien kommen aus einer festen Liste in Gruppen – Ernährung, Küche, Hauptzutat, Art & Zubereitung,

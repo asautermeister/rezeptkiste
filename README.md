@@ -51,6 +51,7 @@ Jede lässt sich in der Verwaltung ein- und ausschalten. Mehr dazu unter [Funkti
 | 📄 **JSON-Datei** | viele Rezepte auf einmal [importieren und exportieren](docs/rezepte-json.md) | aus |
 | 💾 **Nächtliches Backup** | die App [sichert selbst](docs/backup.md), ohne zweiten Container | aus |
 | 🔌 **Schnittstelle** | andere Programme lesen Wochenplan, Einkaufsliste, Backvorgänge, Koch-Timer, Rezeptvorschlag und Status ([Details](docs/schnittstelle.md)) | aus |
+| 🤖 **MCP-Server** | eine KI am Rechner, z. B. Claude Code, sucht und liest Rezepte und Wochenplan ([Details](docs/mcp.md)) | aus |
 
 **Home Assistant:** Für die Schnittstelle gibt es eine [fertige Integration](https://github.com/asautermeister/rezeptkiste-homeassistant).
 Sie bringt Wochenplan, Einkaufsliste, Back- und Koch-Timer aufs Dashboard und kann melden, wenn ein Timer abläuft.
@@ -134,6 +135,7 @@ anderen Anbieter oder ein eigenes Modell, z. B. mit Ollama:
 | [Konten und Anmeldung](docs/konten.md) | Einladen, Passwort vergessen, PocketID |
 | [Funktionen im Detail](docs/funktionen.md) | Backen, Wochenplan, öffentliche Seite, Mealie, Kategorien |
 | [Schnittstelle](docs/schnittstelle.md) | Zugriffstokens, Adressen, Fehler, Home Assistant |
+| [MCP-Server](docs/mcp.md) | eine KI am Rechner verbinden, Werkzeuge, Datenschutz |
 | [Rezepte als JSON-Datei](docs/rezepte-json.md) | viele Rezepte importieren und exportieren, Aufbau der Datei |
 | [Backup](docs/backup.md) | herunterladen, nächtlich sichern, wiederherstellen |
 | [Konzept](KONZEPT.md) | Entscheidungen und Hintergründe |

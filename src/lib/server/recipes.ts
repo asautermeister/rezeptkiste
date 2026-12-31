@@ -106,7 +106,7 @@ const QUICK = 'COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0) BETWEEN 1 AND 3
 function ftsQuery(q: string) {
 	return q
 		.split(/\s+/)
-		.map((w) => w.replace(/["*^():]/g, ''))
+		.map((w) => w.replace(/["*^():\0]/g, ''))
 		.filter(Boolean)
 		.map((w) => `"${w}"*`)
 		.join(' ');
@@ -120,6 +120,8 @@ export interface RecipeFilter {
 	courses?: Course[];
 	/** Vorbereitung + Garen höchstens 30 Minuten */
 	quick?: boolean;
+	/** Vorbereitung + Garen bekannt und höchstens so viele Minuten */
+	maxMinutes?: number;
 	origin?: string;
 	creator?: string;
 	/** „offen“: alles, was noch nicht geprüft ist */
@@ -156,6 +158,10 @@ export function listRecipes(opts: RecipeFilter = {}): RecipeListItem[] {
 		params.push(JSON.stringify(opts.courses));
 	}
 	if (opts.quick) where.push(QUICK);
+	if (opts.maxMinutes) {
+		where.push('COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0) BETWEEN 1 AND ?');
+		params.push(opts.maxMinutes);
+	}
 	if (opts.origin) {
 		where.push('r.origin = ? COLLATE NOCASE');
 		params.push(opts.origin);

@@ -96,6 +96,10 @@ const FIELDS_EN: Record<string, FieldEn> = {
 		label: 'Interface for other programs',
 		help: 'Other programs, e.g. Home Assistant, may use an access token to read the meal plan, shopping list, recipe suggestions, status, running bakes and cooking timers, the last two for everyone, with names. You manage the tokens under “Interface”.'
 	},
+	FEATURE_MCP: {
+		label: 'MCP server for AI programs',
+		help: 'An AI on your computer, e.g. Claude Code, may use an access token to search and read recipes and, if you like, the meal plan. Whatever it fetches goes to the provider of that AI.'
+	},
 	BACKUP_TIME: { label: 'Time', help: 'In the server’s time zone, usually UTC in the container (TZ variable).' },
 	BACKUP_KEEP_DAYS: { label: 'Keep (days)', help: 'Older database copies are deleted, photos stay.' },
 	PUBLIC_SCOPE: {
