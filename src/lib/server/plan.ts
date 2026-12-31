@@ -51,9 +51,14 @@ export function planEntries(from: string, to: string, lang: string): PlanEntry[]
 	}));
 }
 
-/** Rezept an einem Tag einplanen – höchstens MAX_PER_DAY pro Tag. */
-export function addPlanEntry(day: string, recipeId: number, personId: number | null): number {
+const checkServings = (n: number | null) => {
+	if (n !== null && !(n > 0 && n <= 1000)) throw new PlanError('plan.errServings');
+};
+
+/** Rezept an einem Tag einplanen – höchstens MAX_PER_DAY pro Tag. servings null = wie im Rezept. */
+export function addPlanEntry(day: string, recipeId: number, personId: number | null, servings: number | null = null): number {
 	if (!isDay(day)) throw new PlanError('plan.errDay');
+	checkServings(servings);
 	const d = db();
 	return d.transaction(() => {
 		const exists = d.prepare(`SELECT 1 FROM recipes WHERE id = ? AND status ${USABLE}`).get(recipeId);
@@ -64,8 +69,8 @@ export function addPlanEntry(day: string, recipeId: number, personId: number | n
 		if (n >= MAX_PER_DAY) throw new PlanError('plan.errFull');
 		return Number(
 			d
-				.prepare('INSERT INTO plan_entries (day, position, recipe_id, added_by_id) VALUES (?, ?, ?, ?)')
-				.run(day, last + 1, recipeId, personId).lastInsertRowid
+				.prepare('INSERT INTO plan_entries (day, position, recipe_id, added_by_id, servings) VALUES (?, ?, ?, ?, ?)')
+				.run(day, last + 1, recipeId, personId, servings).lastInsertRowid
 		);
 	})();
 }
@@ -76,7 +81,7 @@ export function removePlanEntry(id: number) {
 
 /** Portionen für einen Eintrag festlegen; null = wie im Rezept. */
 export function setPlanServings(id: number, servings: number | null) {
-	if (servings !== null && !(servings > 0 && servings <= 1000)) throw new PlanError('plan.errServings');
+	checkServings(servings);
 	db().prepare('UPDATE plan_entries SET servings = ? WHERE id = ?').run(servings, id);
 }
 

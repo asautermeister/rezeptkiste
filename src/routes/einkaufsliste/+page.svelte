@@ -115,9 +115,9 @@
 					<input
 						type="number"
 						name="portionen"
-						min="0.5"
+						min="0.01"
 						max="1000"
-						step="0.5"
+						step="any"
 						inputmode="decimal"
 						value={r.servings ?? r.recipe_servings ?? 1}
 						aria-label={t('plan.servingsFor', r.title)}

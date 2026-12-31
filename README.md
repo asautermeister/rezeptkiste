@@ -22,7 +22,7 @@ kochen und ergänzen. Das Originalfoto bleibt immer erhalten.
 ## Was sie kann
 
 - **Erfassen:** Fotos (auch mehrere Seiten), PDF, Webseite oder eingefügter Text. Liest auch Fraktur und alte Handschrift.
-- **Kochen:** Portionen umrechnen, alte und amerikanische Einheiten umwandeln, Schritte abhaken, Timer starten;
+- **Kochen:** Portionen umrechnen, Rezepte halbieren oder vierteln, alte und amerikanische Einheiten umwandeln, Schritte abhaken, Timer starten;
   der Bildschirm bleibt an.
 - **Finden:** Suche und Filter nach Gang, Kategorien und Zeit.
 - **Teilen:** als PDF, das meist auf eine Seite passt.

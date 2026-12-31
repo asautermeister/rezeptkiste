@@ -93,6 +93,7 @@ export function formatQty(qty: number | null, lang: Lang = 'de'): string {
 	let rounded: number;
 	if (qty >= 100) rounded = Math.round(qty / 5) * 5;
 	else if (qty >= 10) rounded = Math.round(qty);
-	else rounded = Math.round(qty * 10) / 10;
+	else if (qty >= 0.1) rounded = Math.round(qty * 10) / 10;
+	else rounded = Number(qty.toPrecision(1)); // z. B. ein Viertel von 0,1 g Hefe, nicht „0“
 	return rounded.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
 }

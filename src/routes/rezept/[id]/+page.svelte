@@ -20,7 +20,7 @@
 	import type { Ingredient } from '#lib/recipe.ts';
 	import { formatQty as fmtQty, toMetric, unitLabel as unitName, type UnitSystem } from '#lib/units.ts';
 	import { langLabel, unitLang } from '#lib/languages.ts';
-	import { addDays, dayDate, today } from '#lib/plan.ts';
+	import { addDays, dayDate, planFactor, today } from '#lib/plan.ts';
 	import type { Snapshot } from '@sveltejs/kit';
 	import { isUsable } from '#lib/status.ts';
 	import type { PageProps } from './$types';
@@ -46,7 +46,18 @@
 
 	let servings = $state<number | null>(null);
 	let system = $state<UnitSystem>('original');
-	let factor = $derived(r.servings_qty && servings ? servings / r.servings_qty : 1);
+	// Rezepte ohne Portionsangabe zählen als 1 × Rezept (wie im Wochenplan)
+	let base = $derived(r.servings_qty || 1);
+	let current = $derived(servings ?? base);
+	let factor = $derived(planFactor(servings, r.servings_qty));
+	const setServings = (n: number) => (servings = n === base ? null : n);
+	/** Mengen auf einen Tipp: kleineres Brot oder doppelter Teig */
+	const PARTS = [
+		{ f: 0.25, sign: '¼', label: 'recipe.quarter' },
+		{ f: 0.5, sign: '½', label: 'recipe.half' },
+		{ f: 1, sign: '1×', label: 'recipe.whole' },
+		{ f: 2, sign: '2×', label: 'recipe.double' }
+	] as const;
 
 	$effect(() => {
 		if (r.status !== 'processing') return;
@@ -70,7 +81,7 @@
 	// --- Teilen / PDF: aktuelle Portionen und Einheiten wandern mit
 	let pdfHref = $derived.by(() => {
 		const q = new URLSearchParams();
-		if (servings && servings !== r.servings_qty) q.set('portionen', String(servings));
+		if (servings) q.set('portionen', String(servings));
 		if (system === 'metric') q.set('einheiten', 'metrisch');
 		if (data.configuredLanguages.length > 1 || r.lang !== r.original_lang) q.set('sprache', r.lang);
 		const qs = q.toString();
@@ -422,7 +433,7 @@
 					</button>
 				{/if}
 				{#if data.features.einkaufsliste && r.ingredients.length && usable}
-					<a class="button small" href="/einkaufsliste?rezept={r.id}&portionen={servings && servings !== r.servings_qty ? servings : ''}">
+					<a class="button small" href="/einkaufsliste?rezept={r.id}&portionen={servings ?? ''}">
 						<span aria-hidden="true">🛒</span>{t('shop.fromRecipe')}
 					</a>
 				{/if}
@@ -456,6 +467,7 @@
 				<form method="POST" action="/wochenplan?/add" class="plan-form">
 					<input type="hidden" name="recipe" value={r.id} />
 					<input type="hidden" name="go" value="1" />
+					{#if servings}<input type="hidden" name="servings" value={servings} />{/if}
 					<label>
 						{t('plan.scheduleLabel')}
 						<select name="day">
@@ -475,16 +487,25 @@
 					{#if r.servings_qty}
 						<div class="servings" role="group" aria-label={t('recipe.servings')}>
 							<button type="button" class="small" aria-label={t('home.less')}
-								onclick={() => (servings = Math.max(1, (servings ?? r.servings_qty!) - 1))}>−</button>
-							<span>{formatQty(servings ?? r.servings_qty)} {r.servings_unit ?? ''}</span>
+								disabled={current <= 1} onclick={() => setServings(Math.max(1, Math.ceil(current) - 1))}>−</button>
+							<span>{formatQty(current)} {r.servings_unit ?? ''}</span>
 							<button type="button" class="small" aria-label={t('recipe.more')}
-								onclick={() => (servings = (servings ?? r.servings_qty!) + 1)}>+</button>
+								onclick={() => setServings(Math.floor(current) + 1)}>+</button>
+						</div>
+					{/if}
+					{#if r.ingredients.some((i) => i.qty !== null)}
+						<div class="parts" role="group" aria-label={t('recipe.amount')}>
+							{#each PARTS as p (p.f)}
+								<button type="button" class="small" aria-pressed={Math.abs(factor - p.f) < 1e-9} aria-label={t(p.label)} title={t(p.label)}
+									onclick={() => setServings(base * p.f)}>{p.sign}</button>
+							{/each}
 						</div>
 					{/if}
 					<select bind:value={system} aria-label={t('recipe.units')}>
 						<option value="original">{t('recipe.unitsOriginal')}</option>
 						<option value="metric">{t('recipe.unitsMetric')}</option>
 					</select>
+					{#if factor !== 1}<p class="scaled muted" role="status">{t('recipe.scaledHint')}</p>{/if}
 			</div>
 		{/snippet}
 
@@ -890,6 +911,25 @@
 	}
 	.servings span {
 		font-weight: 600;
+	}
+	.parts {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0.4rem;
+	}
+	.parts button {
+		padding-inline: 0;
+		justify-content: center;
+	}
+	.parts button[aria-pressed='true'] {
+		background: var(--accent-soft);
+		border-color: var(--accent);
+		color: var(--accent);
+		font-weight: 600;
+	}
+	.scaled {
+		margin: 0;
+		font-size: 0.85rem;
 	}
 	.ingredients ul {
 		list-style: none;
