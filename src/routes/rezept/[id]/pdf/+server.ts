@@ -22,7 +22,7 @@ export const GET: RequestHandler = async ({ params, url, locals }) => {
 	const recipe = getRecipe(Number(params.id), viewLang(Number(params.id), asked, locals.user?.lang));
 	if (!recipe || !isUsable(recipe.status)) error(404, msg(locals.uiLang, 'Rezept nicht gefunden'));
 	const p = Number(url.searchParams.get('portionen'));
-	const servings = Number.isFinite(p) && p >= 1 && p <= 999 ? p : null;
+	const servings = Number.isFinite(p) && p > 0 && p <= 1000 ? p : null;
 	const system = url.searchParams.get('einheiten') === 'metrisch' ? 'metric' : 'original';
 	const pdf = await recipePdf(recipe, { servings, system }, { by: locals.user?.name });
 	const disposition = url.searchParams.has('download') ? 'attachment' : 'inline';

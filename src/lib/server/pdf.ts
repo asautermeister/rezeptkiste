@@ -3,6 +3,7 @@ import PDFDocument from 'pdfkit';
 import sharp from 'sharp';
 import { formatQty as fmtQty, toMetric, unitLabel as unitName, type UnitSystem } from '#lib/units.ts';
 import { unitLang } from '#lib/languages.ts';
+import { planFactor } from '#lib/plan.ts';
 import { getPhoto, photoPath } from './photos.ts';
 import type { Recipe } from './recipes.ts';
 
@@ -87,7 +88,7 @@ function layout(doc: Doc, r: Recipe, o: PdfOptions, L: Layout, photo: Buffer | n
 	const unitLabel = (u: Parameters<typeof unitName>[0], q: number | null) => unitName(u, q, unitLang(r.lang));
 	const s = L.scale;
 	let y = M;
-	const factor = r.servings_qty && o.servings ? o.servings / r.servings_qty : 1;
+	const factor = planFactor(o.servings, r.servings_qty);
 
 	const text = (str: string, x: number, yy: number, width: number, font: string, size: number, color = C.text, opts: PDFKit.Mixins.TextOptions = {}) => {
 		doc.font(font).fontSize(size);
@@ -109,7 +110,10 @@ function layout(doc: Doc, r: Recipe, o: PdfOptions, L: Layout, photo: Buffer | n
 	const servings = o.servings ?? r.servings_qty;
 	const lg = unitLang(r.lang);
 	const facts = [
-		servings ? translate(lg, 'pdf.for', formatQty(servings), r.servings_unit ?? translate(lg, 'pub.servings')) : null,
+		// ohne Portionsangabe im Rezept: „½ × Rezept“
+		!servings ? null
+			: r.servings_qty ? translate(lg, 'pdf.for', formatQty(servings), r.servings_unit ?? translate(lg, 'pub.servings'))
+			: `${formatQty(servings)} ${translate(lg, 'plan.times')}`,
 		minutes(r, r.prep_min) && `${translate(lg, 'recipe.prep')} ${minutes(r, r.prep_min)}`,
 		minutes(r, r.cook_min) && `${translate(lg, 'recipe.cook')} ${minutes(r, r.cook_min)}`,
 		minutes(r, r.rest_min) && `${translate(lg, 'recipe.rest')} ${minutes(r, r.rest_min)}`,

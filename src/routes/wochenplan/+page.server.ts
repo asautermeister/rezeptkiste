@@ -51,7 +51,9 @@ export const actions: Actions = {
 		const day = String(form.get('day') ?? '');
 		const recipe = Number(form.get('recipe'));
 		try {
-			addPlanEntry(day, recipe, locals.user!.id);
+			// Umgerechnete Menge von der Rezeptseite, sonst wie im Rezept
+			const servings = form.get('servings');
+			addPlanEntry(day, recipe, locals.user!.id, servings ? Number(servings) : null);
 		} catch (err) {
 			return planFail(err, locals.uiLang);
 		}
