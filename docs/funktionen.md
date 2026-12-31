@@ -10,6 +10,13 @@ Ausgeschaltetes verschwindet aus Menüs und Knöpfen, gespeicherte Daten bleiben
 - **Fotos:** auch mehrere Seiten zu einem Rezept oder mehrere Rezepte auf einer Seite, bis zu 10 Fotos à 25 MB.
 - **PDF:** per Upload oder Link, auch eingescannt, bis 12 MB und 50 Seiten.
 - **Webseite oder Text:** Link einfügen bzw. teilen, oder den Rezepttext hineinkopieren.
+- **Instagram:** Beitrag oder Reel teilen, das Rezept kommt aus der Beschreibung. Instagram gibt sie nicht immer heraus, dann
+  hilft ein Screenshot der Beschreibung als Foto. Was nur im Video gesagt oder gezeigt wird, liest die App nicht.
+
+**Teilen-Menü am Handy:** Auf Android die Rezeptkiste im Browser über „App installieren“ auf den Startbildschirm legen, dann
+steht sie im Teilen-Menü anderer Apps. Auf dem iPhone geht das nur über die App *Kurzbefehle*: neuer Kurzbefehl, „Im Share-Sheet
+anzeigen“ einschalten, Aktion „URL codieren“ mit der Eingabe, danach „URLs öffnen“ mit
+`https://rezepte.example.org/neu?url=` und dem codierten Text dahinter.
 
 Die KI liest Titel, Zutaten, Schritte, Zeiten und Kategorien aus. Danach steht das Rezept auf „zu prüfen“, bis jemand
 es mit dem Original verglichen hat.

@@ -344,14 +344,16 @@ function instructionLines(v: unknown, out: string[] = []): string[] {
 	return out;
 }
 
+/** Angabe aus den Meta-Tags (Vorschau für andere Programme); Anführungszeichen und Apostrophe im Text gehören dazu. */
 function meta(html: string, prop: string): string | null {
-	const re = new RegExp(
-		`<meta[^>]+(?:property|name)\\s*=\\s*["']${prop}["'][^>]*content\\s*=\\s*["']([^"']*)["']|<meta[^>]+content\\s*=\\s*["']([^"']*)["'][^>]*(?:property|name)\\s*=\\s*["']${prop}["']`,
-		'i'
-	);
-	const m = re.exec(html);
-	const v = m?.[1] ?? m?.[2];
-	return v ? decodeEntities(v).trim() || null : null;
+	for (const [tag] of html.matchAll(/<meta\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
+		const attr: Record<string, string> = {};
+		for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attr[m[1].toLowerCase()] ??= m[2] ?? m[3];
+		if ((attr.property ?? attr.name)?.toLowerCase() !== prop) continue;
+		const v = attr.content && decodeEntities(attr.content).trim();
+		if (v) return v;
+	}
+	return null;
 }
 
 /** Hauptinhalt als Text, falls die Seite keine Rezeptdaten mitliefert. */
@@ -360,6 +362,27 @@ function pageText(html: string) {
 	body ??= /<body[\s\S]*<\/body>/i.exec(html)?.[0] ?? html;
 	body = body.replace(/<(nav|header|footer|aside|form|button|iframe)[\s\S]*?<\/\1>/gi, ' ');
 	return htmlToText(body).slice(0, 25_000);
+}
+
+/** Beiträge und Reels: Das Rezept steht in der Beschreibung, der Seitentext ist nur das Gerüst der App. */
+export const isInstagram = (url: string | URL | null) => !!url && /(^|\.)instagram\.com$/i.test(new URL(url).hostname);
+
+export const INSTAGRAM_HINT =
+	'Instagram hat zu diesem Beitrag kein Rezept herausgegeben. Mach in Instagram einen Screenshot der ganzen Beschreibung und wähle ihn hier unter „Vom Foto oder PDF“ aus.';
+
+/** Beschreibung aus den Vorschau-Angaben. Sie steht je nach Beitrag im einen oder anderen Feld, manchmal gekürzt – die längste zählt. */
+function parseInstagram(html: string, imageUrl: string | null): WebRecipe {
+	const title = meta(html, 'og:title') ?? '';
+	const texts = [title, meta(html, 'og:description') ?? '', meta(html, 'description') ?? ''];
+	return {
+		title: null,
+		siteName: 'Instagram',
+		// „Name on Instagram: "…"“, je nach Sprache auch „auf“
+		author: /^(.{1,80}?) (?:on|auf) Instagram\b/.exec(title)?.[1] ?? null,
+		imageUrl,
+		text: `Beschreibung eines Instagram-Beitrags:\n${texts.reduce((a, b) => (b.length > a.length ? b : a))}`,
+		structured: false
+	};
 }
 
 export function parseRecipePage(html: string, pageUrl: URL): WebRecipe {
@@ -378,6 +401,8 @@ export function parseRecipePage(html: string, pageUrl: URL): WebRecipe {
 			return null;
 		}
 	};
+
+	if (isInstagram(pageUrl)) return parseInstagram(html, abs(meta(html, 'og:image')));
 
 	if (recipe) {
 		const author = recipe.author as unknown;
@@ -427,13 +452,14 @@ export function parseRecipePage(html: string, pageUrl: URL): WebRecipe {
 		};
 	}
 
+	const description = meta(html, 'og:description') ?? meta(html, 'description');
 	const title = meta(html, 'og:title') ?? (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? null);
 	return {
 		title: title ? htmlToText(title) : null,
 		siteName,
 		author: null,
 		imageUrl: abs(meta(html, 'og:image')),
-		text: `Titel: ${title ? htmlToText(title) : '?'}\n\n${pageText(html)}`,
+		text: `Titel: ${title ? htmlToText(title) : '?'}\n${description ? `Beschreibung: ${description}\n` : ''}\n${pageText(html)}`,
 		structured: false
 	};
 }
@@ -451,12 +477,26 @@ export class PdfLink extends Error {
 	}
 }
 
+/** Geteilte Instagram-Links tragen eine Kennung dessen, der geteilt hat (igsh) – weder abrufen noch speichern. */
+function withoutQuery(url: string) {
+	const u = new URL(url);
+	u.search = '';
+	return u.href;
+}
+
 /** Seite laden und auslesen. Bei einem PDF wird `PdfLink` geworfen. */
 export async function loadRecipePage(url: string): Promise<WebRecipe & { url: string }> {
-	const res = await safeFetch(url, {
+	const instagram = isInstagram(url);
+	const res = await safeFetch(instagram ? withoutQuery(url) : url, {
 		maxBytes: MAX_PDF_BYTES,
 		accept: 'text/html,application/xhtml+xml;q=0.9,application/pdf;q=0.8,*/*;q=0.5'
+	}).catch((err) => {
+		// Abgelehnt (401, 403, 429): Kopieren geht in der Instagram-App nicht, ein Screenshot schon
+		if (instagram && err instanceof ImportError && /HTTP|Fehler/.test(err.message)) throw new ImportError(INSTAGRAM_HINT);
+		throw err;
 	});
+	// Statt des Beitrags kommt die Anmeldung
+	if (instagram && (!isInstagram(res.url) || res.url.pathname.startsWith('/accounts/'))) throw new ImportError(INSTAGRAM_HINT);
 	if (/application\/pdf/i.test(res.contentType) || looksLikePdf(res.body)) {
 		const name = decodeURIComponent(res.url.pathname.split('/').pop() || '') || 'rezept.pdf';
 		throw new PdfLink(new File([new Uint8Array(res.body)], name, { type: 'application/pdf' }), res.url.href);
@@ -471,6 +511,10 @@ export async function loadRecipePage(url: string): Promise<WebRecipe & { url: st
 		html = res.body.toString('utf8');
 	}
 	const page = parseRecipePage(html, res.url);
+	if (instagram) {
+		if (page.text.length < 150) throw new ImportError(INSTAGRAM_HINT);
+		return { ...page, url: withoutQuery(res.url.href) };
+	}
 	if (!page.structured && page.text.length < 300) throw new ImportError('Auf der Seite wurde kein Rezept gefunden.');
 	return { ...page, url: res.url.href };
 }
