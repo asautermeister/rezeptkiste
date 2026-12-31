@@ -170,9 +170,9 @@
 
 <svelte:head><title>{t('edit.titleTag', r.title)} · Rezeptkiste</title></svelte:head>
 
-<div class="page" class:with-photos={r.photos.length > 0 || dishOnly}>
+<div class={['page', { 'with-photos': r.photos.length > 0 || dishOnly }]}>
 	{#if r.photos.length}
-		<aside class:open={showPhotos}>
+		<aside class={{ open: showPhotos }}>
 			<div class="sticky">
 				<h2>{t('recipe.original')}</h2>
 				<OriginalView photos={r.photos} />
@@ -291,7 +291,7 @@
 							<button type="button" class="icon danger" onclick={() => ingredients.splice(i, 1)} aria-label={t('edit.removeGroup')}>✕</button>
 						</li>
 					{:else}
-						{@const ing = row}
+						{const ing = $derived(row)}
 						<li>
 							<div class="ing-grid">
 								<input id="qty-{ing.key}" class="qty" bind:value={ing.qty} placeholder={t('edit.qty')} aria-label={t('edit.qty')} inputmode="decimal" />

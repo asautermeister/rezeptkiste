@@ -34,7 +34,7 @@
 
 <nav class="bakes" aria-label={t('bake.running')}>
 	{#each rows as { b, cur, end } (b.id)}
-		<a href="/backen/{b.id}" class:due={!cur || (now && end <= now)}>
+		<a href="/backen/{b.id}" class={{ due: !cur || (now && end <= now) }}>
 			<span aria-hidden="true">🍞</span>
 			<span class="what">
 				<strong>{cur?.label ?? t('bake.isDone', b.title)}</strong>

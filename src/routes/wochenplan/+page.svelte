@@ -61,8 +61,8 @@
 <!-- Die Formulare geben die Woche mit: Ihre Adresse ersetzt die der Seite, sonst käme die aktuelle Woche -->
 <div class="days">
 	{#each data.days as d (d.day)}
-		{@const full = d.entries.length >= data.max}
-		<section class="day card" class:today={d.day === data.today} aria-labelledby="day-{d.day}">
+		{const full = $derived(d.entries.length >= data.max)}
+		<section class={['day card', { today: d.day === data.today }]} aria-labelledby="day-{d.day}">
 			<header>
 				<h2 id="day-{d.day}">
 					{fmtDay(d.day, { weekday: 'long' })}
@@ -75,7 +75,7 @@
 			{#if d.entries.length}
 				<ul class="entries">
 					{#each d.entries as e (e.id)}
-						{@const current = e.servings ?? e.recipe_servings ?? 1}
+						{const current = $derived(e.servings ?? e.recipe_servings ?? 1)}
 						<li>
 							<a href="/rezept/{e.recipe_id}" class="thumb" tabindex="-1" aria-hidden="true">
 								{#if e.thumb_photo_id}
@@ -89,7 +89,7 @@
 								<form
 									method="POST"
 									action="?/servings&woche={data.monday}"
-									use:enhance={() => ({ update }) => update({ reset: false })}
+									{@attach enhance(() => ({ update }) => update({ reset: false }))}
 									class="servings"
 									role="group"
 									aria-label={t('plan.servingsFor', e.title)}
@@ -114,7 +114,7 @@
 									<span class="muted">{e.recipe_servings ? (e.servings_unit ?? t('plan.servings')) : t('plan.times')}</span>
 								</form>
 							</div>
-							<form method="POST" action="?/remove&woche={data.monday}" use:enhance>
+							<form method="POST" action="?/remove&woche={data.monday}" {@attach enhance()}>
 								<input type="hidden" name="id" value={e.id} />
 								<button class="link remove" aria-label={t('plan.remove', e.title)} title={t('plan.remove', e.title)}>✕</button>
 							</form>
@@ -136,15 +136,15 @@
 				{#if picking === d.day}
 					<div class="picker">
 						{#if data.recipes.length}
-							<input type="search" bind:value={query} placeholder={t('plan.search')} aria-label={t('plan.search')} use:focus />
+							<input type="search" bind:value={query} placeholder={t('plan.search')} aria-label={t('plan.search')} {@attach focus} />
 							<form
 								method="POST"
 								action="?/add&woche={data.monday}"
-								use:enhance={() =>
+								{@attach enhance(() =>
 									async ({ update, result }) => {
 										await update();
 										if (result.type === 'success') picking = null;
-									}}
+									})}
 							>
 								<input type="hidden" name="day" value={d.day} />
 								<ul class="choices">
@@ -166,8 +166,8 @@
 				<details class="shopping">
 					<summary>{t('plan.ingredients', d.shopping.length)}</summary>
 					{#if d.shopping.length}
-						{@const main = d.shopping.filter((s) => !s.pantry)}
-						{@const pantry = d.shopping.filter((s) => s.pantry)}
+						{const main = $derived(d.shopping.filter((s) => !s.pantry))}
+						{const pantry = $derived(d.shopping.filter((s) => s.pantry))}
 						<ul>
 							{#each main as s (s.item + s.unit)}
 								<li>

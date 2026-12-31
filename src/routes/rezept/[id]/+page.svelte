@@ -276,8 +276,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Wischen ist nur eine Abkürzung – sonst Pfeiltasten oder die Links unten) -->
 <div
-	class="pane"
-	class:dragging
+	class={['pane', { dragging }]}
 	style:transform={dragX ? `translateX(${dragX}px)` : null}
 	ontouchstart={onTouchStart}
 	ontouchmove={onTouchMove}
@@ -315,7 +314,7 @@
 		{/if}
 		<div class="buttons">
 			{#if data.canRetry}
-				<form method="POST" action="?/retry"><button class:primary={!!r.photos.length || !r.source_url}>{t('recipe.retry')}</button></form>
+				<form method="POST" action="?/retry"><button class={{ primary: !!r.photos.length || !r.source_url }}>{t('recipe.retry')}</button></form>
 			{/if}
 			<a class="button" href="/rezept/{r.id}/bearbeiten">{t('recipe.manual')}</a>
 			<form method="POST" action="?/delete" class="push" onsubmit={(e) => !confirm(t('recipe.deleteConfirm')) && e.preventDefault()}>
@@ -330,7 +329,7 @@
 
 	{#snippet dishPicker(camera: string, gallery: string)}
 		<!-- zwei Eingänge: "capture" öffnet am Handy direkt die Kamera, der andere die Galerie -->
-		<form method="POST" action="?/dish" enctype="multipart/form-data" use:enhance={dishEnhance} class="dish-form">
+		<form method="POST" action="?/dish" enctype="multipart/form-data" {@attach enhance(dishEnhance)} class="dish-form">
 			{#each [['dish-camera', true], ['dish-gallery', false]] as [id, cam] (id)}
 				<input
 					id={String(id)}
@@ -400,7 +399,7 @@
 			{#if r.course || r.tags.length}
 				<p class="tags">
 					{#if r.course}<a class="badge course" href="/?gang={r.course}">{courseName(r.course)}</a>{/if}
-					{#each sortedTags as tg}<a class="badge" class:free={!tagGroup(tg)} href="/?tag={encodeURIComponent(tg)}">{tagName(tg)}</a>{/each}
+					{#each sortedTags as tg}<a class={['badge', { free: !tagGroup(tg) }]} href="/?tag={encodeURIComponent(tg)}">{tagName(tg)}</a>{/each}
 				</p>
 			{/if}
 			<div class="share">
@@ -508,8 +507,8 @@
 					{#if g.name}<h3>{g.name}</h3>{/if}
 					<ul>
 						{#each g.items as ing}
-							{@const d = display(ing.qty, ing.unit)}
-							{@const dmax = ing.qty_max !== null ? display(ing.qty_max, ing.unit) : null}
+							{const d = $derived(display(ing.qty, ing.unit))}
+							{const dmax = $derived(ing.qty_max !== null ? display(ing.qty_max, ing.unit) : null)}
 							<li title={ing.original}>
 								<span class="qty">
 									{formatQty(d.qty)}{#if dmax}–{formatQty(dmax.qty)}{/if}
@@ -529,15 +528,15 @@
 				</div>
 				<ol>
 					{#each r.steps as s, i}
-						<li class:done={done[i]}>
+						<li class={{ done: done[i] }}>
 							<button type="button" class="step" aria-pressed={!!done[i]} onclick={() => (done[i] = !done[i])}>{s.text}</button>
 							{#if showTimers && stepDurations[i].length}
 								<div class="timers">
 									{#each stepDurations[i] as d}
-										{@const tm = timerFor(r.id, i + 1, d.seconds)}
-										{@const label = t('time.minutes', Math.round(d.seconds / 60))}
+										{const tm = $derived(timerFor(r.id, i + 1, d.seconds))}
+										{const label = $derived(t('time.minutes', Math.round(d.seconds / 60)))}
 										{#if tm}
-											<button type="button" class="small timer running" class:ringing={isRinging(tm)}
+											<button type="button" class={['small timer running', { ringing: isRinging(tm) }]}
 												aria-label={t('timer.stopLabel', label)} onclick={() => stopTimer(tm.id)}>
 												<Icon name="timer" size={18} />
 												<span class="clock">{isRinging(tm) ? t('timer.done') : formatClock(remaining(tm))}</span>
@@ -581,7 +580,7 @@
 			<div class="actions">
 				{#if r.dish_photo_id}
 					{@render dishPicker(t('recipe.newPhoto'), t('recipe.gallery'))}
-					<form method="POST" action="?/removeDish" use:enhance onsubmit={(e) => !confirm(t('recipe.removePhotoConfirm')) && e.preventDefault()}>
+					<form method="POST" action="?/removeDish" {@attach enhance()} onsubmit={(e) => !confirm(t('recipe.removePhotoConfirm')) && e.preventDefault()}>
 						<button class="small">{t('recipe.removePhoto')}</button>
 					</form>
 				{:else}

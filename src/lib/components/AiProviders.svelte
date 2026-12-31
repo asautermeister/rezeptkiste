@@ -96,7 +96,7 @@
 	{#if !items.length}<p class="empty muted">{t('ai.empty')}</p>{/if}
 	<ol>
 		{#each items as p, i (p.id)}
-			{@const name = t('ai.type', p.type)}
+			{const name = $derived(t('ai.type', p.type))}
 			<li class="item">
 				<div class="head">
 					<span class="nr" aria-hidden="true">{i + 1}</span>
@@ -188,7 +188,7 @@
 					<details>
 						<summary>
 							<span class="name">{t('ai.advanced')}</span>
-							<span class="badge" class:quiet={!customised(p)}>{customised(p) ? t('ai.customised') : t('ai.default')}</span>
+							<span class={['badge', { quiet: !customised(p) }]}>{customised(p) ? t('ai.customised') : t('ai.default')}</span>
 						</summary>
 						<div class="fields">
 							{@render model(p, false)}

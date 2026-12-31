@@ -37,20 +37,21 @@ export function trackUnsaved(question: () => string, onDiscard?: () => void) {
 
 	return {
 		dirty,
-		/** Als Action ans Formular: use:unsaved.form={'kennung'} */
-		form(form: HTMLFormElement, id: string) {
+		/**
+		 * Ans Formular hängen: {@attach unsaved.form(kennung)}. Die Kennung muss ein fester Wert oder ein eigenes
+		 * $derived sein: Hängt sie an neu geladenen Daten, gälte nach jedem Laden der aktuelle Stand als gespeichert.
+		 */
+		form: (id: string) => (form: HTMLFormElement) => {
 			// erst wenn alle Werte im Formular stehen
 			void tick().then(() => saved.set(id, { form, values: read(form) }));
 			const onInput = () => void tick().then(() => check(id));
 			form.addEventListener('input', onInput);
 			form.addEventListener('change', onInput);
-			return {
-				destroy() {
-					form.removeEventListener('input', onInput);
-					form.removeEventListener('change', onInput);
-					if (saved.get(id)?.form === form) saved.delete(id);
-					delete dirty[id];
-				}
+			return () => {
+				form.removeEventListener('input', onInput);
+				form.removeEventListener('change', onInput);
+				if (saved.get(id)?.form === form) saved.delete(id);
+				delete dirty[id];
 			};
 		},
 		/** Jetziger Stand ist gespeichert – mit key nur dieses eine Feld (z. B. nach dem Zurücksetzen) */

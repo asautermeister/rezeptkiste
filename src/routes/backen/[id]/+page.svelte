@@ -73,12 +73,12 @@
 			{/if}
 			<div class="buttons">
 				<button type="button" onclick={() => (showTime = !showTime)} aria-expanded={showTime}>{t('bake.changeTime')}</button>
-				<form method="POST" action="?/next" use:enhance={busyEnhance}>
+				<form method="POST" action="?/next" {@attach enhance(busyEnhance)}>
 					<button class="primary" disabled={busy}>{next ? t('bake.next', next.label) : t('bake.finish')}</button>
 				</form>
 			</div>
 			{#if showTime}
-				<form method="POST" action="?/time" class="time" use:enhance={busyEnhance}>
+				<form method="POST" action="?/time" class="time" {@attach enhance(busyEnhance)}>
 					<label>
 						{t('bake.howLong')}
 						<input name="rest" value={left !== null && left > 0 ? toHM(left / 1000) : '0:30'} inputmode="numeric" autocomplete="off" />
@@ -93,11 +93,11 @@
 			<h2>{t('bake.allDone')}</h2>
 			<p class="muted">{t('bake.keepOrFinish')}</p>
 			<div class="buttons">
-				<form method="POST" action="?/finish" use:enhance>
+				<form method="POST" action="?/finish" {@attach enhance()}>
 					<input type="hidden" name="keep" value="1" />
 					<button class="primary">{t('bake.toLog')}</button>
 				</form>
-				<form method="POST" action="?/finish" use:enhance>
+				<form method="POST" action="?/finish" {@attach enhance()}>
 					<button>{t('bake.finishNoLog')}</button>
 				</form>
 			</div>
@@ -108,8 +108,8 @@
 <h2 class="sec">{t('bake.timeline')}</h2>
 <ol class="card timeline">
 	{#each b.phases as p (p.position)}
-		{@const state = p.done_at !== null ? 'done' : p === cur ? 'now' : 'later'}
-		{@const at = p.started_at ?? planned.at.get(p.position) ?? null}
+		{const state = $derived(p.done_at !== null ? 'done' : p === cur ? 'now' : 'later')}
+		{const at = $derived(p.started_at ?? planned.at.get(p.position) ?? null)}
 		<li class={state}>
 			<span class="tm">{at && now ? `${state === 'later' ? '~' : ''}${clockLabel(at, now, uiLang())}` : ''}</span>
 			<span class="what">{state === 'done' ? '✓' : state === 'now' ? '▶' : '·'} {p.label}</span>
@@ -127,7 +127,7 @@
 		{#each b.photos as id (id)}
 			<li>
 				<a href="/foto/{id}/view" target="_blank" rel="noopener"><img src="/foto/{id}/thumb" alt={t('bake.photoAlt')} /></a>
-				<form method="POST" action="?/removePhoto" use:enhance>
+				<form method="POST" action="?/removePhoto" {@attach enhance()}>
 					<input type="hidden" name="id" value={id} />
 					<button class="link remove" aria-label={t('bake.removePhoto')}>✕</button>
 				</form>
@@ -140,13 +140,13 @@
 	action="?/photo"
 	enctype="multipart/form-data"
 	class="upload"
-	use:enhance={() => {
+	{@attach enhance(() => {
 		photoBusy = true;
 		return async ({ update }) => {
 			await update({ reset: true });
 			photoBusy = false;
 		};
-	}}
+	})}
 >
 	{#each [['bake-camera', true], ['bake-gallery', false]] as [id, cam] (id)}
 		<input
@@ -169,7 +169,7 @@
 {#if form && 'photoError' in form}<p class="error" role="alert">{msg(uiLang(), form.photoError)}</p>{/if}
 
 <h2 class="sec">{t('bake.note')}</h2>
-<form method="POST" action="?/note" class="note" use:enhance={() => async ({ update }) => update({ reset: false })}>
+<form method="POST" action="?/note" class="note" {@attach enhance(() => async ({ update }) => update({ reset: false }))}>
 	<textarea name="note" rows="3" maxlength="2000" placeholder={t('bake.notePlaceholder')}>{b.note ?? ''}</textarea>
 	<div class="row">
 		<button class="small">{t('bake.saveNote')}</button>

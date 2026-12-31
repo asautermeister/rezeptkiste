@@ -93,11 +93,11 @@
 		class="card stack"
 		id="darstellung"
 		bind:this={appearanceForm}
-		use:enhance={() =>
+		{@attach enhance(() =>
 			async ({ result, update }) => {
 				await update({ reset: false });
 				saved = result.type === 'success';
-			}}
+			})}
 	>
 		<h2>{t('profile.appearance')}</h2>
 		<fieldset>
@@ -129,7 +129,7 @@
 		<noscript><button>{t('common.save')}</button></noscript>
 	</form>
 
-	<form method="POST" action="?/language" class="card stack" id="sprache" use:enhance={() => ({ update }) => update({ reset: false })}>
+	<form method="POST" action="?/language" class="card stack" id="sprache" {@attach enhance(() => ({ update }) => update({ reset: false }))}>
 		<h2>{t('profile.language')}</h2>
 		<label>
 			{t('lang.ui')}

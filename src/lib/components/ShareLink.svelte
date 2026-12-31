@@ -38,7 +38,7 @@
 	</div>
 	<div class="buttons">
 		{#if canShare}<button type="button" class="primary" onclick={share}>{t('share.share')}</button>{/if}
-		<button type="button" class:primary={!canShare} onclick={copy}>{copier.label(t('share.copy'))}</button>
+		<button type="button" class={{ primary: !canShare }} onclick={copy}>{copier.label(t('share.copy'))}</button>
 		<a class="button" href="https://wa.me/?text={encodeURIComponent(message)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
 		<a class="button" href="mailto:?subject={encodeURIComponent(title)}&body={encodeURIComponent(message)}">{t('share.email')}</a>
 		<a class="button" href="sms:?&body={encodeURIComponent(message)}">SMS</a>

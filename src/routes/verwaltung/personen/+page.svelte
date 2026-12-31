@@ -37,7 +37,7 @@
 <section>
 	<ul class="people">
 		{#each data.accounts as a (a.id)}
-			<li class="card" class:off={a.disabled}>
+			<li class={['card', { off: a.disabled }]}>
 				<div class="who">
 					<strong>{a.name}</strong>
 					{#if a.role === 'admin'}<span class="badge">{t('role.admin')}</span>{/if}
@@ -64,7 +64,7 @@
 					{#if a.id !== data.me}
 						<form method="POST" action="?/disable" onsubmit={(e) => !a.disabled && !confirm(t('admin.blockConfirm', a.name)) && e.preventDefault()}>
 							<input type="hidden" name="id" value={a.id} />
-							<button class="small" class:danger={!a.disabled}>{a.disabled ? t('admin.unblock') : t('admin.block')}</button>
+							<button class={['small', { danger: !a.disabled }]}>{a.disabled ? t('admin.unblock') : t('admin.block')}</button>
 						</form>
 					{/if}
 				</div>

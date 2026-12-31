@@ -39,9 +39,9 @@
 	<div class="space" style:height="{height}px"></div>
 	<aside class="bar" bind:clientHeight={height} aria-label={t('timer.bar')}>
 		{#each sorted as tm (tm.id)}
-			{@const left = remaining(tm)}
-			{@const ringing = isRinging(tm)}
-			<div class="timer" class:ringing role={ringing ? 'alert' : undefined}>
+			{const left = $derived(remaining(tm))}
+			{const ringing = $derived(isRinging(tm))}
+			<div class={['timer', { ringing }]} role={ringing ? 'alert' : undefined}>
 				<Icon name="timer" size={22} />
 				<a class="what" href="/rezept/{tm.recipeId}">
 					<strong>{ringing ? t('timer.done') : t('timer.step', tm.step)}</strong>
@@ -49,7 +49,7 @@
 				</a>
 				<span class="clock" aria-live="off">{formatClock(left)}</span>
 				<button type="button" class="small" onclick={() => addMinute(tm.id)} aria-label={t('timer.addMinute')}>+1</button>
-				<button type="button" class="small" class:primary={ringing} onclick={() => stopTimer(tm.id)}>
+				<button type="button" class={['small', { primary: ringing }]} onclick={() => stopTimer(tm.id)}>
 					{ringing ? t('timer.off') : t('timer.stop')}
 				</button>
 			</div>
