@@ -173,7 +173,7 @@
 		<p class="muted hint">{t('shop.checkHint')}</p>
 		<ul>
 			{#each data.items as s (keyOf(s))}
-				<li class:have={have[keyOf(s)]}>
+				<li class={{ have: have[keyOf(s)] }}>
 					<label>
 						<input type="checkbox" bind:checked={have[keyOf(s)]} />
 						<span>
@@ -210,7 +210,7 @@
 		<h3>{t('shop.sendTo')}</h3>
 		<div class="targets">
 			{#each data.targets as target, i (target.id)}
-				<button name="target" value={target.id} class:primary={i === 0} disabled={!missing.length}>{into && target.id === 'rezeptkiste' ? t('shop.saveInto') : t(target.label)}</button>
+				<button name="target" value={target.id} class={{ primary: i === 0 }} disabled={!missing.length}>{into && target.id === 'rezeptkiste' ? t('shop.saveInto') : t(target.label)}</button>
 			{/each}
 			{#if canShare}<button type="button" onclick={share} disabled={!missing.length}>{t('shop.share')}</button>{/if}
 			<button type="button" onclick={() => copier.copy(toPlainText(list))} disabled={!missing.length}>{copier.label(t('shop.copyText'))}</button>

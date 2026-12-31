@@ -26,9 +26,9 @@
 
 {#if data.courses.length > 1}
 	<nav class="courses" aria-label={t('home.course')}>
-		<a href={link(null)} class:on={!data.course}>{t('pub.all')}</a>
+		<a href={link(null)} class={{ on: !data.course }}>{t('pub.all')}</a>
 		{#each data.courses as c (c)}
-			<a href={link(c)} class:on={data.course === c}>{courseName(c)}</a>
+			<a href={link(c)} class={{ on: data.course === c }}>{courseName(c)}</a>
 		{/each}
 	</nav>
 {/if}
@@ -44,7 +44,7 @@
 {#if data.recipes.length === 0}
 	<p>{data.total ? t('home.noneFound') : t('pub.none')}</p>
 {:else}
-	<ul class="list" class:photos={withPhotos}>
+	<ul class={['list', { photos: withPhotos }]}>
 		{#each data.recipes as r (r.id)}
 			<li>
 				<a href="/oeffentlich/{r.id}" class="card item">

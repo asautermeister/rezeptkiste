@@ -110,10 +110,10 @@
 				{/if}
 			</fieldset>
 			{#each data.options.groups as g (g.key)}
-				{@const selected = (key: string) => f.tags.some((x) => x.toLowerCase() === key.toLowerCase())}
-				{@const open = expanded[g.key] || g.tags.length <= MAX_CHIPS + 2}
-				{@const shown = open ? g.tags : g.tags.filter((tg, i) => i < MAX_CHIPS || selected(tg.key))}
-				<fieldset class="chips" class:free={g.key === 'weitere'}>
+				{const selected = $derived((key: string) => f.tags.some((x) => x.toLowerCase() === key.toLowerCase()))}
+				{const open = $derived(expanded[g.key] || g.tags.length <= MAX_CHIPS + 2)}
+				{const shown = $derived(open ? g.tags : g.tags.filter((tg, i) => i < MAX_CHIPS || selected(tg.key)))}
+				<fieldset class={['chips', { free: g.key === 'weitere' }]}>
 					<legend>{groupName(g.key, g.label)}</legend>
 					{#each shown as tg (tg.key)}
 						<label class="chip">

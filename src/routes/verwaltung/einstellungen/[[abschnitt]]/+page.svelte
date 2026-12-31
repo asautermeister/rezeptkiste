@@ -103,8 +103,8 @@
 {/if}
 
 {#snippet field(f: SettingField)}
-	{@const label = f.label}
-	{@const st = data.fields[f.key]}
+	{const label = $derived(f.label)}
+	{const st = $derived(data.fields[f.key])}
 	<input type="hidden" name="__field" value={f.key} />
 	<div class="field">
 		{#if f.type === 'bool'}
@@ -145,7 +145,8 @@
 					id="f-{f.key}"
 					name={f.key}
 					type={f.type === 'number' ? 'number' : f.type === 'url' ? 'url' : f.type === 'time' ? 'time' : 'text'}
-					value={st.value}
+					value={vals[f.key]}
+					oninput={(e) => (vals[f.key] = e.currentTarget.value)}
 					placeholder={f.placeholder ?? f.fallback ?? ''}
 					inputmode={f.type === 'number' ? 'numeric' : undefined}
 				/>
@@ -173,7 +174,8 @@
 {/snippet}
 
 {#snippet body(s: SettingSection)}
-	{@const shown = s.fields.filter(visible)}
+	{const shown = $derived(s.fields.filter(visible))}
+	{const formId = $derived(s.id)}
 	<p class="intro">{s.intro}</p>
 	{#if s.id === 'oeffentlich' && data.publicOn}
 		<p>
@@ -192,15 +194,15 @@
 	<form
 		method="POST"
 		action={action('save')}
-		use:unsaved.form={s.id}
-		use:enhance={({ submitter }) =>
+		{@attach unsaved.form(formId)}
+		{@attach enhance(({ submitter }) =>
 			async ({ result, update }) => {
 				const key = submitter?.getAttribute('name') === 'reset' ? (submitter.getAttribute('value') ?? undefined) : undefined;
 				// vor der Weiterleitung zum nächsten Schritt, sonst käme die Rückfrage
 				if (result.type === 'redirect') await unsaved.markSaved(s.id);
 				await update({ reset: false });
 				if (result.type === 'success') await unsaved.markSaved(s.id, key === 'AI_PROVIDERS' ? undefined : key);
-			}}
+			})}
 	>
 		<input type="hidden" name="section" value={s.id} />
 		{#if data.setup?.next}<input type="hidden" name="weiter" value={data.setup.next} />{/if}
@@ -259,7 +261,7 @@
 		>
 			<summary>
 				<span class="name">PocketID</span>
-				<span class="badge" class:quiet={!oidcSet}>{oidcSet ? t('set.oidcOn') : t('set.oidcOff')}</span>
+				<span class={['badge', { quiet: !oidcSet }]}>{oidcSet ? t('set.oidcOn') : t('set.oidcOff')}</span>
 			</summary>
 			<div class="stack">{@render body(pocketid)}</div>
 		</details>
@@ -289,7 +291,7 @@
 								<a href="/rezept/{r.id}">{r.title || t('recipe.recipe')}</a>
 								<small class="muted">{new Date(r.at.replace(' ', 'T') + 'Z').toLocaleDateString(uiLocale())}{r.by ? ` · ${r.by}` : ''}</small>
 							</span>
-							<form method="POST" action="?/unpublish" use:enhance>
+							<form method="POST" action="?/unpublish" {@attach enhance()}>
 								<input type="hidden" name="recipe" value={r.id} />
 								<button class="small" aria-label={t('pubshare.stopFor', r.title)}>{t('pubshare.stop')}</button>
 							</form>

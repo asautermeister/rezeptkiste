@@ -57,7 +57,7 @@
 		<p class="muted">{hint}</p>
 		<p class="address" bind:this={address}>{url}</p>
 		<div class="actions">
-			<button type="button" class="small" class:primary={!canShare} onclick={copy}>{copier.label(t('share.copy'))}</button>
+			<button type="button" class={['small', { primary: !canShare }]} onclick={copy}>{copier.label(t('share.copy'))}</button>
 			{#if canShare}<button type="button" class="small primary" onclick={share}>{t('share.share')}</button>{/if}
 		</div>
 		{@render children?.()}

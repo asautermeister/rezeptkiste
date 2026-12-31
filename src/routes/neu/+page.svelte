@@ -47,13 +47,13 @@
 	<form
 		method="POST"
 		class="card stack link"
-		use:enhance={() => {
+		{@attach enhance(() => {
 			linkBusy = true;
 			return async ({ update }) => {
 				await update({ reset: false });
 				linkBusy = false;
 			};
-		}}
+		})}
 	>
 		<h2>{t('new.fromWeb')}</h2>
 		<label>
@@ -92,13 +92,13 @@
 <form
 	method="POST"
 	enctype="multipart/form-data"
-	use:enhance={() => {
+	{@attach enhance(() => {
 		busy = true;
 		return async ({ update }) => {
 			await update();
 			busy = false;
 		};
-	}}
+	})}
 >
 	<div class="card stack">
 		<h2>{t('new.fromPhoto')}</h2>
@@ -133,7 +133,7 @@
 		/>
 
 		<div class="pick">
-			<label for="camera" class="button" class:primary={previews.length === 0}>
+			<label for="camera" class={['button', { primary: previews.length === 0 }]}>
 				📷 {previews.length ? t('new.anotherPhoto') : t('new.takePhoto')}
 			</label>
 			<label for="photos" class="button">{t('new.choose')}</label>

@@ -64,13 +64,13 @@
 	<form
 		method="POST"
 		class="stack"
-		use:enhance={() => {
+		{@attach enhance(() => {
 			busy = true;
 			return async ({ update }) => {
 				await update();
 				busy = false;
 			};
-		}}
+		})}
 	>
 		{#if now}
 			<fieldset class="card when">
@@ -92,7 +92,7 @@
 		{/if}
 		<ol class="card phases">
 			{#each rows as row (row.step)}
-				<li class:off={!row.on}>
+				<li class={{ off: !row.on }}>
 					<label class="check">
 						<input type="checkbox" name="an-{row.step}" value="1" bind:checked={row.on} />
 						<span class="n" aria-hidden="true">{row.step}</span>

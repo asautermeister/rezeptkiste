@@ -10,7 +10,7 @@
 	let overview = $derived(page.url.pathname === '/verwaltung');
 </script>
 
-<div class="admin" class:setup>
+<div class={['admin', { setup }]}>
 	{#if !setup}
 		<aside><AdminNav hidden={data.hiddenSections} current={page.url.pathname} badges={data.badges} /></aside>
 	{/if}

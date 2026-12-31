@@ -148,11 +148,10 @@
 		{:else if phase === 'error'}
 			<p class="empty error">{t('dice.error')}</p>
 		{:else}
-			<div class="window" class:landed={phase === 'done'} style:height="{CARD_H}px">
+			<div class={['window', { landed: phase === 'done' }]} style:height="{CARD_H}px">
 				<ul
 					bind:this={strip}
-					class="strip"
-					class:spinning
+					class={['strip', { spinning }]}
 					style:transform="translateY({offset}px)"
 					style:transition-duration={spinning ? `${SPIN_MS}ms` : '0ms'}
 					aria-hidden="true"
@@ -189,7 +188,7 @@
 				<a class="button primary" href="/rezept/{winner.id}" onclick={() => dialog.close()}>{t('dice.toRecipe')}</a>
 			{/if}
 			<button type="button" onclick={roll} disabled={phase === 'rolling'}>
-				<span class="die" class:rolling={phase === 'rolling'} aria-hidden="true">🎲</span>
+				<span class={['die', { rolling: phase === 'rolling' }]} aria-hidden="true">🎲</span>
 				{phase === 'done' ? t('dice.again') : t('dice.roll')}
 			</button>
 		</div>

@@ -20,7 +20,7 @@
 </script>
 
 {#if all.length}
-	<ul class="photos" class:large={size === 'view'}>
+	<ul class={['photos', { large: size === 'view' }]}>
 		{#each photos as p, i (p.id)}
 			<li>
 				<button type="button" onclick={() => open(i)} aria-label={t('photos.enlarge', i + 1)}>

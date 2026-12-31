@@ -19,7 +19,7 @@
 					<tr>
 						{#each row as c}
 							{#if c.kind === 'ing'}
-								{@const ing = ingredients[c.index]}
+								{const ing = $derived(ingredients[c.index])}
 								<td class="ing" colspan={c.colspan} title={ing.original}>
 									<span class="qty">{amount(ing)}</span>
 									{ing.item}{#if ing.note}<span class="muted">, {ing.note}</span>{/if}

@@ -40,7 +40,7 @@
 {/if}
 
 <section class="card">
-	<form method="POST" action="?/create" class="stack" use:enhance>
+	<form method="POST" action="?/create" class="stack" {@attach enhance()}>
 		<h2>{t('api.new')}</h2>
 		<label>{t('api.name')}<input name="name" required maxlength="60" autocomplete="off" placeholder="Home Assistant" value={form?.error ? (form.name ?? '') : ''} /></label>
 		<fieldset>
@@ -69,7 +69,7 @@
 						</div>
 						{#if x.inactive}<div class="meta">{t('api.inactiveWhy', x.created_by)}</div>{/if}
 					</div>
-					<form method="POST" action="?/revoke" use:enhance={({ cancel }) => { if (!confirm(t('api.revokeConfirm', x.name))) cancel(); }}>
+					<form method="POST" action="?/revoke" {@attach enhance(({ cancel }) => { if (!confirm(t('api.revokeConfirm', x.name))) cancel(); })}>
 						<input type="hidden" name="id" value={x.id} />
 						<button class="meta danger" aria-label="{t('api.revoke')}: {x.name}">{t('api.revoke')}</button>
 					</form>

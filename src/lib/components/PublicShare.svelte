@@ -58,7 +58,7 @@
 		class="card panel"
 		method="POST"
 		action="?/publish"
-		use:enhance={() => {
+		{@attach enhance(() => {
 			busy = true;
 			failed = false;
 			return async ({ result, update }) => {
@@ -73,7 +73,7 @@
 				await tick();
 				if (typeof navigator.share !== 'function') qr?.open();
 			};
-		}}
+		})}
 	>
 		<strong>{t('pubshare.askTitle')}</strong>
 		<ul>
@@ -99,7 +99,7 @@
 				<form
 					method="POST"
 					action="?/unpublish"
-					use:enhance={() => {
+					{@attach enhance(() => {
 						failed = false;
 						return async ({ result, update }) => {
 							if (result.type !== 'success') {
@@ -108,7 +108,7 @@
 							}
 							await update({ reset: false });
 						};
-					}}
+					})}
 				>
 					<button class="link underline">{t('pubshare.stop')}</button>
 				</form>

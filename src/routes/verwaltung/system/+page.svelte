@@ -57,7 +57,7 @@
 		<dt>{t('admin.background')}</dt>
 		<dd>
 			{data.about.jobs.queued ? t('admin.queued', data.about.jobs.queued) : t('admin.idle')} ·
-			<span class:error-text={data.about.jobs.errors7d > 0}>{t('admin.errors7d', data.about.jobs.errors7d)}</span>
+			<span class={{ 'error-text': data.about.jobs.errors7d > 0 }}>{t('admin.errors7d', data.about.jobs.errors7d)}</span>
 			{#if data.about.jobs.recentErrors.length}
 				<details class="job-errors">
 					<summary>{data.about.jobs.errors7d > data.about.jobs.recentErrors.length ? t('admin.viewLast', data.about.jobs.recentErrors.length) : t('admin.view')}</summary>

@@ -10,7 +10,7 @@
 	let left = $derived(cur?.ends_at && now ? cur.ends_at - now : null);
 </script>
 
-<a href="/backen/{b.id}" class="bake" class:due={left !== null && left <= 0}>
+<a href="/backen/{b.id}" class={['bake', { due: left !== null && left <= 0 }]}>
 	{#if b.thumb_photo_id}
 		<img src="/foto/{b.thumb_photo_id}/thumb" alt="" loading="lazy" />
 	{:else}

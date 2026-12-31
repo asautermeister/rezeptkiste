@@ -28,8 +28,8 @@
 	{#if l.items.length}
 		<ul class="items">
 			{#each l.items as i (i.id)}
-				<li class:done={i.done}>
-					<form method="POST" action="?/toggle" use:enhance class="toggle">
+				<li class={{ done: i.done }}>
+					<form method="POST" action="?/toggle" {@attach enhance()} class="toggle">
 						<input type="hidden" name="item" value={i.id} />
 						<input type="hidden" name="done" value={i.done ? '0' : '1'} />
 						<label>
@@ -40,7 +40,7 @@
 							</span>
 						</label>
 					</form>
-					<form method="POST" action="?/remove" use:enhance>
+					<form method="POST" action="?/remove" {@attach enhance()}>
 						<input type="hidden" name="item" value={i.id} />
 						<button class="link remove" aria-label={t('shop.removeItem', i.text)} title={t('shop.removeItem', i.text)}>✕</button>
 					</form>
@@ -51,7 +51,7 @@
 		<p class="muted">{t('shop.emptyList')}</p>
 	{/if}
 
-	<form method="POST" action="?/add" use:enhance class="add">
+	<form method="POST" action="?/add" {@attach enhance()} class="add">
 		<input name="text" maxlength="200" placeholder={t('shop.addPlaceholder')} aria-label={t('shop.addPlaceholder')} autocomplete="off" />
 		<button class="small">{t('shop.add')}</button>
 	</form>
