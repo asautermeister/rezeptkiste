@@ -42,7 +42,7 @@ curl -H "Authorization: Bearer rezeptkiste_…" https://rezepte.example.org/api/
 {
   "installation_id": "0f0c6a52-…",
   "name": "Rezeptkiste",
-  "version": "1.6.15",
+  "version": "1.7.0",
   "api_version": 1,
   "now": "2026-12-23T17:20:00.000Z",
   "scopes": ["wochenplan", "backen"],
@@ -186,7 +186,7 @@ heruntergeladene Backup.
 ```json
 {
   "now": "2026-12-23T17:20:00.000Z",
-  "version": "1.6.15",
+  "version": "1.7.0",
   "problems": 0,
   "recipes": { "total": 182, "review": 3, "failed": 0 },
   "backup": {
