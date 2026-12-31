@@ -87,6 +87,15 @@
 	<pre><code>curl -H "Authorization: Bearer rezeptkiste_…" {data.address}/api/v1/info</code></pre>
 </section>
 
+{#if data.mcp}
+	<section>
+		<h2>{t('api.mcp')}</h2>
+		<p>{t('api.mcpText')}</p>
+		<pre><code>claude mcp add --transport http rezeptkiste {data.address}/api/mcp --header "Authorization: Bearer rezeptkiste_…"</code></pre>
+		<p class="muted">{t('api.mcpPrivacy')}</p>
+	</section>
+{/if}
+
 <style>
 	section {
 		margin-bottom: 2rem;

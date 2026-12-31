@@ -1,5 +1,5 @@
 /**
- * Schnittstelle /api/v1 für andere Programme (z. B. Home Assistant): nur lesen, eigener Zugang.
+ * Schnittstelle /api/v1 für andere Programme (z. B. Home Assistant) und /api/mcp für eine KI: nur lesen, eigener Zugang.
  * Zugriffstokens gelten ausschließlich hier, Browser-Sitzungen gelten hier nicht (siehe hooks.server.ts).
  * Gespeichert wird nur der Hash eines Tokens; das Token selbst wird beim Anlegen einmal gezeigt.
  */
@@ -25,8 +25,11 @@ const ROUTES: Record<string, ApiScope[] | null> = {
 	'/api/v1/timer': ['backen', 'kochen'],
 	'/api/v1/einkaufsliste': ['einkaufsliste'],
 	'/api/v1/vorschlag': ['wuerfeln'],
-	'/api/v1/status': ['status']
+	'/api/v1/status': ['status'],
+	'/api/mcp': ['rezepte', 'wochenplan']
 };
+/** Hier kommen die Fragen per POST – gelesen wird trotzdem nur */
+const POST_ROUTES = new Set(['/api/mcp']);
 /** Bereiche heißen wie die Funktionen: Was ausgeschaltet ist, gibt es auch hier nicht. */
 const scopeOn = (scope: ApiScope) => !Object.hasOwn(FEATURES, scope) || featureEnabled(scope as Feature);
 
@@ -150,10 +153,11 @@ function deny(event: RequestEvent): Response | null {
 		return errorResponse(401, 'unauthorized', 'Missing or invalid access token', { 'WWW-Authenticate': 'Bearer' });
 	}
 	if (overLimit(found.id)) return errorResponse(429, 'too_many_requests', 'Too many requests', { 'Retry-After': '60' });
-	if (event.request.method !== 'GET' && event.request.method !== 'HEAD') {
-		return errorResponse(405, 'method_not_allowed', 'This API is read-only', { Allow: 'GET, HEAD' });
-	}
 	const route = event.route.id ?? '';
+	const methods = POST_ROUTES.has(route) ? ['POST'] : ['GET', 'HEAD'];
+	if (!methods.includes(event.request.method)) {
+		return errorResponse(405, 'method_not_allowed', 'This API is read-only', { Allow: methods.join(', ') });
+	}
 	if (!Object.hasOwn(ROUTES, route)) return errorResponse(404, 'not_found', 'Not found');
 	const needed = ROUTES[route];
 	if (needed) {

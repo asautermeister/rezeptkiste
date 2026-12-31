@@ -21,6 +21,8 @@ const fieldOf = (key: string) => SETTING_FIELDS.find((f) => f.key === key)!;
 export function featureEnabled(feature: Feature): boolean {
 	// Die Einkaufsliste entsteht aus dem Wochenplan – ohne ihn gibt es sie nicht
 	if (feature === 'einkaufsliste' && !featureEnabled('wochenplan')) return false;
+	// Der MCP-Server nutzt die Tokens der Schnittstelle
+	if (feature === 'mcp' && !featureEnabled('api')) return false;
 	return switchOn(fieldOf(FEATURES[feature]));
 }
 

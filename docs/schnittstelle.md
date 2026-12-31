@@ -17,6 +17,8 @@ Koch-Timer, Rezeptvorschlag und Status. Bei Backvorgängen und Koch-Timern sind 
 selbst sieht weiterhin jede Person nur die eigenen.
 Die Bereiche lassen sich nachträglich nicht ändern; dafür legst du ein neues Token an.
 
+Für KI-Programme gibt es zusätzlich den [MCP-Server](mcp.md). Nur er nutzt den Bereich *Alle Rezepte*.
+
 ## Anfragen
 
 Das Token gehört in den Kopf der Anfrage, nie in die Adresse:
