@@ -68,7 +68,6 @@ const EXACT: Record<string, string> = {
 	"Zu viele Weiterleitungen.": "Too many redirects.",
 	"Der Link führt nicht auf eine Webseite oder ein PDF (z. B. auf ein Bild).": "The link doesn’t lead to a web page or a PDF (e.g. to an image).",
 	"Auf der Seite wurde kein Rezept gefunden.": "No recipe was found on the page.",
-	"Instagram hat zu diesem Beitrag kein Rezept herausgegeben. Mach in Instagram einen Screenshot der ganzen Beschreibung und wähle ihn hier unter „Vom Foto oder PDF“ aus.": "Instagram didn’t hand out a recipe for this post. Take a screenshot of the whole caption in Instagram and choose it here under “From a photo or PDF”.",
 	"Upload muss bei 0 beginnen.": "Upload must start at 0.",
 	"Upload nicht gefunden – bitte neu starten.": "Upload not found – please start again.",
 	"Upload nicht gefunden – bitte neu hochladen.": "Upload not found – please upload again.",
