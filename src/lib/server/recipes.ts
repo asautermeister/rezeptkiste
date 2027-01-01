@@ -133,6 +133,8 @@ export interface RecipeFilter {
 	uiLang?: UiLang;
 }
 
+const byTitle = new Intl.Collator('de');
+
 export function listRecipes(opts: RecipeFilter = {}): RecipeListItem[] {
 	const where: string[] = [];
 	const params: unknown[] = [];
@@ -179,17 +181,20 @@ export function listRecipes(opts: RecipeFilter = {}): RecipeListItem[] {
 	const order =
 		opts.sort === 'neu'
 			? 'r.created_at DESC, r.id DESC'
-			: `CASE r.status WHEN 'ready' THEN 1 ELSE 0 END, title COLLATE NOCASE`;
+			: `CASE r.status WHEN 'ready' THEN 1 ELSE 0 END, r.id`;
 	const sql = `${listSelect(opts.lang)} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ${order}`;
 	const rows = db().prepare(sql).all(...params) as (Omit<RecipeListItem, 'title'> & { title: string | null; from_web: 0 | 1 })[];
 	// Noch ohne Titel (wird erkannt / fehlgeschlagen): Platzhalter in der Sprache der Oberfläche
 	const ui = opts.uiLang ?? DEFAULT_UI_LANG;
-	return rows.map(({ from_web, ...r }) => ({
+	const list = rows.map(({ from_web, ...r }) => ({
 		...r,
 		title:
 			r.title ??
 			translate(ui, r.status !== 'error' ? 'list.recognizing' : from_web ? 'list.importFailed' : 'list.recognitionFailed')
 	}));
+	if (opts.sort === 'neu') return list;
+	// Hier statt in SQLite sortieren: Dort stünden Ä, Ö und Ü hinter Z
+	return list.sort((a, b) => Number(a.status === 'ready') - Number(b.status === 'ready') || byTitle.compare(a.title, b.title));
 }
 
 export interface TagOption {

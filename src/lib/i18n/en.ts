@@ -162,6 +162,8 @@ const en: Dict = {
 	'home.leftoversLabel': "Leftovers: what’s still there?",
 	'home.leftovers': "Leftovers",
 	'home.leftoversShort': "Leftovers",
+	'home.letters': "Jump to first letter",
+	'home.letter': (l: string) => l === '#' ? "Recipes starting with digits or symbols" : `Recipes starting with ${l}`,
 	'home.reset': "Reset search and filters",
 	'home.noneFound': "No matching recipes found.",
 	'home.noneFoundHint': "Try another search term or fewer filters – or “Reset search and filters” above.",
