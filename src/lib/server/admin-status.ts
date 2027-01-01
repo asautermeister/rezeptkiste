@@ -4,7 +4,7 @@ import { config } from './config.ts';
 import { db, schemaVersion } from './db.ts';
 import { extractorInfo } from './extractor/index.ts';
 import { featureEnabled, features } from './features.ts';
-import { classifyRunning, lastClassifyError, lastMealieRun, lastTranslateAllError, mealieRunning, translateAllRunning } from './jobs.ts';
+import { batchState, lastMealieRun, lastTranslateAllError, mealieRunning, translateAllRunning } from './jobs.ts';
 import { countToClassify, recipesToTranslate } from './recipes.ts';
 import { nightlyCopies, nightlyError } from './nightly.ts';
 import { proxyWithoutAddressHeader } from './session.ts';
@@ -84,7 +84,7 @@ export function attention() {
 		failedMore: Math.max(0, failedCount() - failed.length),
 		mealieError: mealieError(),
 		nightlyError: nightlyError(),
-		classify: classify ? { n: classify, running: classifyRunning(), error: lastClassifyError() } : null,
+		classify: classify ? { n: classify, ...batchState('classify') } : null,
 		translate: translate ? { n: translate, running: translateAllRunning(), error: lastTranslateAllError() } : null
 	};
 }

@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult, type ExtractionResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
-import { classifyUserPrompt, translateUserPrompt, UnavailableError, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { ClassifyResultSchema, ExtractionResultSchema, TimesResultSchema, TranslateResultSchema, type TimesResult, type ClassifyResult, type ExtractionResult } from '#lib/recipe.ts';
+import { CLASSIFY_PROMPT, TIMES_PROMPT, TRANSLATE_PROMPT, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { classifyUserPrompt, timesUserPrompt, translateUserPrompt, UnavailableError, type TimesItem, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 /** Fehlerarten, die mitten im Stream kommen – dann ohne HTTP-Status. */
 const STREAM_UNAVAILABLE = ['overloaded_error', 'api_error', 'rate_limit_error', 'timeout_error', 'billing_error'];
@@ -67,6 +67,20 @@ export class ClaudeExtractor implements RecipeExtractor {
 			messages: [{ role: 'user', content: classifyUserPrompt(items) }]
 		}).catch(unavailable);
 		if (!response.parsed_output) throw new Error('Einordnung konnte nicht gelesen werden.');
+		return response.parsed_output;
+	}
+
+	async estimateTimes(items: TimesItem[]): Promise<TimesResult> {
+		const response = await this.client.beta.messages.parse({
+			model: this.model,
+			max_tokens: 8000,
+			system: TIMES_PROMPT,
+			output_config: { effort: 'low', format: betaZodOutputFormat(TimesResultSchema) },
+			betas: ['server-side-fallback-2026-07-01'],
+			fallbacks: 'default',
+			messages: [{ role: 'user', content: timesUserPrompt(items) }]
+		}).catch(unavailable);
+		if (!response.parsed_output) throw new Error('Zeiten konnten nicht gelesen werden.');
 		return response.parsed_output;
 	}
 

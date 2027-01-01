@@ -7,6 +7,7 @@
 		title: string;
 		origin: string | null;
 		minutes: number | null;
+		estimated: 0 | 1;
 		thumb_photo_id: number | null;
 	}
 
@@ -173,7 +174,7 @@
 				{#if phase === 'done' && winner}
 					<p class="facts muted">
 						{#if winner.origin}<span>{t('common.from', winner.origin)}</span>{/if}
-						{#if minutes(winner.minutes)}<span>{minutes(winner.minutes)}</span>{/if}
+						{#if minutes(winner.minutes)}<span>{winner.estimated ? t('time.approx', minutes(winner.minutes)!) : minutes(winner.minutes)}</span>{/if}
 						<span>{t('dice.oneOf', count)}</span>
 					</p>
 					<span class="visually-hidden">{t('dice.today', winner.title)}</span>

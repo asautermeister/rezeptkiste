@@ -1,15 +1,11 @@
 import { error, redirect } from '@sveltejs/kit';
 import { backupStats } from '#lib/server/backup.ts';
-import {
-	classifyRunning,
-	enqueueClassify,
-	lastClassifyError
-} from '#lib/server/jobs.ts';
+import { batchState, enqueueBatch } from '#lib/server/jobs.ts';
 import { addExamples, exampleStatus, removeExamples } from '#lib/server/examples.ts';
 import { featureEnabled, requireFeature } from '#lib/server/features.ts';
 import { nightlyStatus, runNightly } from '#lib/server/nightly.ts';
 import { checkRecipeFile, importCheckedFile } from '#lib/server/recipe-file.ts';
-import { countToClassify } from '#lib/server/recipes.ts';
+import { countToClassify, countToEstimate } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals }) => {
@@ -17,9 +13,8 @@ export const load: PageServerLoad = ({ locals }) => {
 	return {
 		backup: backupStats(),
 		nightly: featureEnabled('nachtbackup') ? nightlyStatus() : null,
-		toClassify: countToClassify(),
-		classifying: classifyRunning(),
-		classifyError: lastClassifyError(),
+		classify: { n: countToClassify(), ...batchState('classify') },
+		times: { n: countToEstimate(), ...batchState('times') },
 		examples: exampleStatus()
 	};
 };
@@ -27,8 +22,11 @@ export const load: PageServerLoad = ({ locals }) => {
 export const actions: Actions = {
 	classify: async ({ locals }) => {
 		if (locals.user?.role !== 'admin') error(403);
-		enqueueClassify();
-		return { classifyStarted: true };
+		enqueueBatch('classify');
+	},
+	times: async ({ locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		enqueueBatch('times');
 	},
 	/** Sofort sichern. Dauert es länger (erster Lauf mit vielen Fotos), läuft es im Hintergrund weiter. */
 	backupNow: async ({ locals }) => {

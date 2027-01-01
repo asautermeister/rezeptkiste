@@ -48,7 +48,7 @@ Reihenfolge. Nr. 1 erkennt. Hat sie ihr Kontingent aufgebraucht, ist überlastet
 nächste – bei Gemini erst nach den Ausweichmodellen. Bei falschem Schlüssel oder Modell übernimmt niemand, damit der
 Fehler auffällt. Dieselbe Art darf mehrfach vorkommen.
 
-Neu einordnen und „Rezepte übersetzen“ laufen nur über Nr. 1, weil ein langsames Modell sonst stundenlang alles
+Neu einordnen, Zeiten schätzen und „Rezepte übersetzen“ laufen nur über Nr. 1, weil ein langsames Modell sonst stundenlang alles
 andere aufhielte. Ist ein weiterer Anbieter schnell genug, gibst du ihn mit „Auch für Läufe über viele Rezepte“ dafür frei.
 
 Alternativ über Umgebungsvariablen: ein Anbieter mit `EXTRACTOR` und dahinter eine Ausweich-KI mit

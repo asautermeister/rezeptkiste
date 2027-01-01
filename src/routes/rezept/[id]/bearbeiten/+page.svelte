@@ -62,6 +62,7 @@
 	let prep = $state<string | number | null>(r.prep_min?.toString() ?? '');
 	let cook = $state<string | number | null>(r.cook_min?.toString() ?? '');
 	let rest = $state<string | number | null>(r.rest_min?.toString() ?? '');
+	let est = $state<string | number | null>(r.est_min?.toString() ?? '');
 	let source = $state(r.source_text ?? '');
 	let origin = $state(r.origin ?? '');
 	let sourceUrl = $state(r.source_url ?? '');
@@ -148,6 +149,7 @@
 			prep_min: int(prep),
 			cook_min: int(cook),
 			rest_min: int(rest),
+			est_min: int(est),
 			source_text: source || null,
 			origin: origin.trim() || null,
 			source_url: sourceUrl.trim() || null,
@@ -243,6 +245,10 @@
 				<label>{t('edit.cookMin')} <input bind:value={cook} type="number" min="0" inputmode="numeric" /></label>
 				<label>{t('edit.restMin')} <input bind:value={rest} type="number" min="0" inputmode="numeric" /></label>
 			</div>
+			{#if int(prep) === null || int(cook) === null}
+				<label>{t('edit.estMin')} <input bind:value={est} type="number" min="0" inputmode="numeric" aria-describedby="est-hint" /></label>
+				<p id="est-hint" class="muted est-hint">{t('edit.estHint')}</p>
+			{/if}
 			<div class="cols two">
 				<label>{t('home.from')} <input bind:value={origin} list="origins" maxlength="100" placeholder={t('edit.originsPlaceholder')} /></label>
 				<label>{t('edit.sourceShort')} <input bind:value={source} placeholder={t('edit.sourcesPlaceholder')} /></label>
@@ -502,6 +508,10 @@
 		.cols.two {
 			grid-template-columns: 1fr;
 		}
+	}
+	.est-hint {
+		margin: 0;
+		font-size: 0.9rem;
 	}
 	.cols.three {
 		grid-template-columns: repeat(3, 1fr);

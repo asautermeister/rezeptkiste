@@ -1,5 +1,5 @@
-import type { ClassifyResult } from '#lib/recipe.ts';
-import type { ClassifyItem, ExtractorHints, ExtractorImage, ExtractionOutput, RecipeExtractor, TranslateInput, TranslateOutput } from './types.ts';
+import type { ClassifyResult, TimesResult } from '#lib/recipe.ts';
+import type { ClassifyItem, ExtractorHints, ExtractorImage, ExtractionOutput, RecipeExtractor, TimesItem, TranslateInput, TranslateOutput } from './types.ts';
 
 /** Für Entwicklung und Tests ohne API-Key: liefert immer dasselbe Beispielrezept. */
 export class MockExtractor implements RecipeExtractor {
@@ -27,6 +27,7 @@ export class MockExtractor implements RecipeExtractor {
 						prep_min: 20,
 						cook_min: 60,
 						rest_min: null,
+						est_min: 80,
 						origin: 'Oma Hilde',
 						ingredients: [
 							{ group: null, qty: 0.5, qty_max: null, unit: 'pound_de', item: 'Butter', note: 'weich', original: '½ Pfd. Butter' },
@@ -75,9 +76,11 @@ export class MockExtractor implements RecipeExtractor {
 						description: `Importiert von ${hints.url ?? 'einer Webseite'}.`,
 						servings_qty: 4,
 						servings_unit: 'Portionen',
-						prep_min: 15,
+						// MOCK:OHNE-ZEIT: nur die Garzeit steht auf der Seite
+						prep_min: /MOCK:OHNE-ZEIT/.test(text) ? null : 15,
 						cook_min: 20,
 						rest_min: null,
+						est_min: 35,
 						origin: null,
 						ingredients: [
 							{ group: null, qty: 600, qty_max: null, unit: 'g', item: 'Maultaschen', note: 'aus dem Kühlregal', original: '600 g Maultaschen (Kühlregal)' },
@@ -120,6 +123,12 @@ export class MockExtractor implements RecipeExtractor {
 				notes: opt(content.notes)
 			}
 		};
+	}
+
+	/** Je Schritt 10 Minuten zur bekannten Zeit dazu – im Test nachrechenbar. MOCK:ZEIT-FEHLER im Titel: Fehlerfall. */
+	async estimateTimes(items: TimesItem[]): Promise<TimesResult> {
+		if (items.some((i) => /MOCK:ZEIT-FEHLER/.test(i.title))) throw new Error('Beispiel-Fehler beim Schätzen.');
+		return { results: items.map((i) => ({ id: i.id, est_min: (i.prep_min ?? 0) + (i.cook_min ?? 0) + 10 * i.steps.split('\n').length })) };
 	}
 
 	/** Einordnung nach Stichworten – gut genug für Tests. */

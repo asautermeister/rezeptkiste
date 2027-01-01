@@ -51,6 +51,14 @@ Die Startseite hat Suche und Filter. Ab 20 Rezepten steht bei der Sortierung A�
 oder mit dem Finger darüberfahren, und die Liste springt zum Buchstaben. Ä, Ö und Ü zählen als A, O und U, Ziffern stehen
 unter #. Blasse Buchstaben haben kein Rezept. Im Querformat am Handy ist die Leiste ausgeblendet.
 
+### Zeiten
+
+Steht im Rezept keine Zeit für Vorbereitung oder Garen, schätzt die Erkennung die Gesamtzeit ohne Ruhezeit. Beim Rezept
+steht dann „Gesamt ca. 40 Min.“, und der Filter „schnell (bis 30 Min.)“ und der Würfel rechnen damit. Ist beides
+angegeben, zählt nur das. Für ältere, von Hand angelegte und aus Dateien übernommene Rezepte holt die KI das unter
+*Verwaltung → Daten* auf Knopfdruck nach („Fehlende Zeiten“, nur Text, keine Fotos). Ohne Schätzung zählt wie bisher nur die
+bekannte Zeit. Ändern geht beim Bearbeiten.
+
 ## Was koche ich heute?
 
 Der Würfel auf der Startseite zieht ein zufälliges **Hauptgericht** (Filter: vegetarisch, bis 30 Min.).
