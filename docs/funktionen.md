@@ -45,6 +45,12 @@ Der Plan wird nur angezeigt, nicht gespeichert.
 Eine Benachrichtigung aufs Handy gibt es nicht – die Rezeptkiste ist eine Webseite. Den Hinweis sieht man,
 sobald man sie öffnet.
 
+## Rezepte finden
+
+Die Startseite hat Suche und Filter. Ab 20 Rezepten steht bei der Sortierung A–Z rechts eine **Buchstabenleiste**: antippen
+oder mit dem Finger darüberfahren, und die Liste springt zum Buchstaben. Ä, Ö und Ü zählen als A, O und U, Ziffern stehen
+unter #. Blasse Buchstaben haben kein Rezept. Im Querformat am Handy ist die Leiste ausgeblendet.
+
 ## Was koche ich heute?
 
 Der Würfel auf der Startseite zieht ein zufälliges **Hauptgericht** (Filter: vegetarisch, bis 30 Min.).

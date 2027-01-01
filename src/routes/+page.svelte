@@ -3,6 +3,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import BakeTile from '#lib/components/BakeTile.svelte';
 	import Dice from '#lib/components/Dice.svelte';
+	import LetterBar, { letterOf } from '#lib/components/LetterBar.svelte';
 	import Placeholder from '#lib/components/Placeholder.svelte';
 	import { page } from '$app/state';
 	import { isUsable } from '#lib/status.ts';
@@ -46,6 +47,31 @@
 			page.url.pathname + page.url.search
 		);
 	});
+
+	// Buchstabenleiste: nur bei alphabetischer, längerer Liste. Ungeprüfte stehen vorne und zählen nicht mit.
+	const LETTERS_FROM = 20;
+	let firstByLetter = $derived.by(() => {
+		const first = new Map<string, number>();
+		if (f.sort !== 'az' || data.recipes.length < LETTERS_FROM) return first;
+		for (const r of data.recipes) {
+			const l = r.status === 'ready' && letterOf(r.title);
+			if (l && !first.has(l)) first.set(l, r.id);
+		}
+		return first;
+	});
+	let hit = $state<string | null>(null);
+	let hitTimer: ReturnType<typeof setTimeout> | undefined;
+	function jump(letter: string, focus: boolean) {
+		const li = document.getElementById(`r${firstByLetter.get(letter)}`);
+		if (!li) return;
+		li.scrollIntoView({ block: 'start' });
+		if (focus) li.querySelector('a')?.focus({ preventScroll: true });
+		// Der Buchstabe beginnt oft mitten in einer Reihe: seine Rezepte kurz hervorheben
+		hit = letter;
+		clearTimeout(hitTimer);
+		hitTimer = setTimeout(() => (hit = null), 1800);
+	}
+	$effect(() => () => clearTimeout(hitTimer));
 
 	// Backvorgänge: Restzeit läuft im Browser mit (Uhrzeit in der Zeitzone des Handys)
 	let now = $state(0);
@@ -217,9 +243,10 @@
 		{/if}
 	</div>
 {:else}
+	<div class={{ lettered: firstByLetter.size > 1 }}>
 	<ul class="grid">
 		{#each data.recipes as r (r.id)}
-			<li>
+			<li id="r{r.id}" class={{ hit: hit && r.status === 'ready' && letterOf(r.title) === hit }}>
 				<a href={r.status === 'review' ? `/rezept/${r.id}/bearbeiten` : `/rezept/${r.id}`} class="tile">
 					{#if r.thumb_photo_id}
 						<img src="/foto/{r.thumb_photo_id}/thumb" alt="" loading="lazy" />
@@ -238,6 +265,8 @@
 			</li>
 		{/each}
 	</ul>
+	{#if firstByLetter.size > 1}<LetterBar present={new Set(firstByLetter.keys())} onjump={jump} />{/if}
+	</div>
 {/if}
 
 <style>
@@ -433,6 +462,40 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
 		gap: 0.9rem;
+	}
+	/* unter der festen Kopfzeile landen */
+	.grid > li {
+		scroll-margin-top: 4.75rem;
+	}
+	/* rechts die Buchstabenleiste, sie ragt in den Seitenrand */
+	.lettered {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0.35rem;
+		margin-right: -0.9rem;
+	}
+	.lettered .grid {
+		grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+		align-content: start;
+	}
+	@media (min-width: 560px) {
+		.lettered .grid {
+			grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+		}
+	}
+	/* Handy quer: zu niedrig für 27 Buchstaben */
+	@media (max-height: 479px) {
+		.lettered {
+			display: block;
+			margin-right: 0;
+		}
+		.lettered > :global(.wrap) {
+			display: none;
+		}
+	}
+	.hit .tile {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 1px var(--accent);
 	}
 	.tile {
 		display: flex;

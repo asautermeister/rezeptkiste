@@ -162,6 +162,8 @@ const de = {
 	'home.leftoversLabel': "Restekiste: Was ist noch da?",
 	'home.leftovers': "Restekiste",
 	'home.leftoversShort': "Reste",
+	'home.letters': "Zum Anfangsbuchstaben springen",
+	'home.letter': (l: string) => l === '#' ? "Rezepte mit Ziffern oder Zeichen" : `Rezepte mit ${l}`,
 	'home.reset': "Suche und Filter zurücksetzen",
 	'home.noneFound': "Keine passenden Rezepte gefunden.",
 	'home.noneFoundHint': "Anderer Suchbegriff oder weniger Filter? Oben „Suche und Filter zurücksetzen“.",
