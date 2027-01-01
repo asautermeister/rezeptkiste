@@ -24,6 +24,7 @@ const FormSchema = z.object({
 	prep_min: num,
 	cook_min: num,
 	rest_min: num,
+	est_min: num,
 	source_text: z.string().trim().nullable(),
 	origin: z.string().trim().max(100).nullable(),
 	source_url: z

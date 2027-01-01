@@ -34,6 +34,8 @@ export interface Recipe {
 	prep_min: number | null;
 	cook_min: number | null;
 	rest_min: number | null;
+	/** geschätzte Gesamtzeit ohne Ruhezeit, siehe total-time.ts */
+	est_min: number | null;
 	source_text: string | null;
 	origin: string | null;
 	source_url: string | null;
@@ -67,6 +69,7 @@ export interface RecipeInput {
 	prep_min: number | null;
 	cook_min: number | null;
 	rest_min: number | null;
+	est_min?: number | null;
 	source_text: string | null;
 	source_url: string | null;
 	origin: string | null;
@@ -99,8 +102,13 @@ const listSelect = (lang?: string | null) => `
 	FROM recipes r
 	LEFT JOIN recipe_content c ON ${contentOn(lang)}`;
 
-/** „schnell“: Vorbereitung + Garen bekannt und höchstens 30 Minuten */
-const QUICK = 'COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0) BETWEEN 1 AND 30';
+/** Gesamtzeit ohne Ruhezeit, 0 = unbekannt – dieselbe Regel wie totalTime() in total-time.ts */
+const KNOWN_MIN = 'COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0)';
+const NO_TOTAL = '(r.prep_min IS NULL OR r.cook_min IS NULL)';
+const TOTAL_MIN = `CASE WHEN ${NO_TOTAL} THEN MAX(COALESCE(r.est_min, 0), ${KNOWN_MIN}) ELSE ${KNOWN_MIN} END`;
+
+/** „schnell“: höchstens 30 Minuten */
+const QUICK = `${TOTAL_MIN} BETWEEN 1 AND 30`;
 
 /** FTS5-Abfrage aus Freitext: jedes Wort als Präfix-Suche. */
 function ftsQuery(q: string) {
@@ -118,9 +126,9 @@ export interface RecipeFilter {
 	tags?: string[];
 	/** Gang – eine der angegebenen */
 	courses?: Course[];
-	/** Vorbereitung + Garen höchstens 30 Minuten */
+	/** höchstens 30 Minuten, ohne Ruhezeit */
 	quick?: boolean;
-	/** Vorbereitung + Garen bekannt und höchstens so viele Minuten */
+	/** höchstens so viele Minuten, ohne Ruhezeit */
 	maxMinutes?: number;
 	origin?: string;
 	creator?: string;
@@ -161,7 +169,7 @@ export function listRecipes(opts: RecipeFilter = {}): RecipeListItem[] {
 	}
 	if (opts.quick) where.push(QUICK);
 	if (opts.maxMinutes) {
-		where.push('COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0) BETWEEN 1 AND ?');
+		where.push(`${TOTAL_MIN} BETWEEN 1 AND ?`);
 		params.push(opts.maxMinutes);
 	}
 	if (opts.origin) {
@@ -363,6 +371,9 @@ function indexFts(recipeId: number, input: RecipeInput) {
 	db().prepare('INSERT INTO recipe_fts (title, body, recipe_id) VALUES (?, ?, ?)').run(input.title, body, recipeId);
 }
 
+/** Schätzungen kommen auch von der KI: nur glaubhafte Werte, höchstens zwei Tage */
+const saneMinutes = (m: number | null | undefined) => (m && m >= 1 && m <= 2880 ? Math.round(m) : null);
+
 export function saveRecipe(
 	id: number,
 	input: RecipeInput,
@@ -372,7 +383,7 @@ export function saveRecipe(
 		db()
 			.prepare(
 				`UPDATE recipes SET status = ?, error = NULL, servings_qty = ?, servings_unit = ?, prep_min = ?, cook_min = ?,
-				 rest_min = ?, source_text = ?, source_url = ?, origin = ?, course = ?, updated_by = ?, updated_by_id = ?,
+				 rest_min = ?, est_min = ?, source_text = ?, source_url = ?, origin = ?, course = ?, updated_by = ?, updated_by_id = ?,
 				 original_lang = COALESCE(?, original_lang),
 				 updated_at = datetime('now') WHERE id = ?`
 			)
@@ -383,6 +394,7 @@ export function saveRecipe(
 				input.prep_min,
 				input.cook_min,
 				input.rest_min,
+				saneMinutes(input.est_min),
 				input.source_text,
 				input.source_url,
 				input.origin,
@@ -463,6 +475,7 @@ export function extractedToInput(r: ExtractedRecipe, sourceText: string | null):
 		prep_min: r.prep_min,
 		cook_min: r.cook_min,
 		rest_min: r.rest_min,
+		est_min: r.est_min,
 		source_text: sourceText,
 		source_url: null,
 		origin: r.origin,
@@ -569,17 +582,41 @@ export function applyClassification(id: number, course: Course, tags: string[]) 
 	})();
 }
 
+const TO_ESTIMATE = `FROM recipes r JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
+	WHERE ${NO_TOTAL} AND r.est_min IS NULL AND r.status ${USABLE} AND c.steps <> '[]'`;
+
+/** Rezepte, bei denen Vorbereitung oder Garen fehlt und noch nichts geschätzt ist */
+export function recipesToEstimate() {
+	const rows = db().prepare(`SELECT r.id, r.prep_min, r.cook_min, c.title, c.ingredients, c.steps ${TO_ESTIMATE} ORDER BY r.id`).all() as {
+		id: number; prep_min: number | null; cook_min: number | null; title: string; ingredients: string; steps: string;
+	}[];
+	return rows.map((r) => ({
+		...r,
+		ingredients: (JSON.parse(r.ingredients) as Ingredient[]).map((i) => [i.qty, i.unit, i.item, i.note].filter(Boolean).join(' ')),
+		steps: (JSON.parse(r.steps) as Step[]).map((s) => s.text).join('\n').slice(0, 3000)
+	}));
+}
+
+export const countToEstimate = () => (db().prepare(`SELECT COUNT(*) AS n ${TO_ESTIMATE}`).get() as { n: number }).n;
+
+/** Schätzung eintragen; was inzwischen jemand von Hand gesetzt hat, bleibt */
+export function applyEstimate(id: number, min: number) {
+	db().prepare('UPDATE recipes SET est_min = ? WHERE id = ? AND est_min IS NULL').run(saneMinutes(min), id);
+}
+
 export interface DiceCard {
 	id: number;
 	title: string;
 	origin: string | null;
+	/** Gesamtzeit ohne Ruhezeit */
 	minutes: number | null;
+	estimated: 0 | 1;
 	thumb_photo_id: number | null;
 }
 
 const cardSelect = (lang?: string | null) => `
 	SELECT r.id, c.title, r.origin,
-		NULLIF(COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0), 0) AS minutes,
+		NULLIF(${TOTAL_MIN}, 0) AS minutes, ${NO_TOTAL} AND r.est_min IS NOT NULL AS estimated,
 		COALESCE(r.dish_photo_id,
 			(SELECT rp.photo_id FROM recipe_photos rp JOIN photos p ON p.id = rp.photo_id
 				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id

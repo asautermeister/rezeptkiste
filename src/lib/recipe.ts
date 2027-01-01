@@ -33,6 +33,7 @@ export const ExtractedRecipeSchema = z.object({
 	prep_min: z.number().nullable(),
 	cook_min: z.number().nullable(),
 	rest_min: z.number().nullable(),
+	est_min: z.number().nullable().describe('Gesamtzeit in Minuten, geschätzt, siehe Regeln'),
 	origin: z
 		.string()
 		.nullable()
@@ -44,6 +45,12 @@ export const ExtractedRecipeSchema = z.object({
 	tags: z.array(z.enum(VOCAB_TAGS)).describe('2-5 Kategorien aus der festen Liste'),
 	source_lang: z.string().describe('ISO-639-1 Sprache des Originals, z. B. "de"')
 });
+/** Zeiten bestehender Rezepte nachtragen */
+export const TimesResultSchema = z.object({
+	results: z.array(z.object({ id: z.number().int(), est_min: z.number().describe('Gesamtzeit in Minuten, siehe Regeln') }))
+});
+export type TimesResult = z.infer<typeof TimesResultSchema>;
+
 export type ExtractedRecipe = z.infer<typeof ExtractedRecipeSchema>;
 
 export const ExtractionResultSchema = z.object({

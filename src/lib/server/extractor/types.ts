@@ -1,4 +1,4 @@
-import type { ClassifyResult, ExtractionResult, TranslateResult } from '#lib/recipe.ts';
+import type { ClassifyResult, ExtractionResult, TimesResult, TranslateResult } from '#lib/recipe.ts';
 
 export interface ExtractorImage {
 	data: Buffer;
@@ -34,6 +34,8 @@ export interface RecipeExtractor {
 	extractText(text: string, hints: ExtractorHints): Promise<ExtractionOutput>;
 	/** Gang und feste Kategorien für bestehende Rezepte bestimmen – nur Text, kein Foto. */
 	classify(items: ClassifyItem[]): Promise<ClassifyResult>;
+	/** Gesamtzeit bestehender Rezepte schätzen – nur Text, kein Foto. */
+	estimateTimes(items: TimesItem[]): Promise<TimesResult>;
 	/** Texte eines Rezepts in eine andere Sprache übertragen – nur Text, kein Foto. */
 	translate(content: TranslateInput, from: string, to: string): Promise<TranslateOutput>;
 }
@@ -54,6 +56,29 @@ export interface TranslateOutput {
 
 export function translateUserPrompt(content: TranslateInput, from: string, to: string) {
 	return `Von: ${from}\nNach: ${to}\n\n${JSON.stringify(content)}`;
+}
+
+export interface TimesItem {
+	id: number;
+	title: string;
+	prep_min: number | null;
+	cook_min: number | null;
+	ingredients: string[];
+	/** Schritte, gekürzt */
+	steps: string;
+}
+
+export function timesUserPrompt(items: TimesItem[]) {
+	return JSON.stringify(
+		items.map((i) => ({
+			id: i.id,
+			titel: i.title,
+			vorbereitung_min: i.prep_min ?? undefined,
+			garen_min: i.cook_min ?? undefined,
+			zutaten: i.ingredients.slice(0, 40),
+			zubereitung: i.steps
+		}))
+	);
 }
 
 export interface ClassifyItem {

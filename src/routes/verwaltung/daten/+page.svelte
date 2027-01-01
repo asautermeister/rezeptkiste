@@ -36,22 +36,23 @@
 {/if}
 
 <!-- Aufgaben nur zeigen, wenn es etwas zu tun gibt -->
-{#if data.toClassify || data.classifying}
-	<section class="card stack">
-		<h2>{t('admin.classify')}</h2>
-		<p>
-			{t('admin.classifyText')}
-		</p>
-		{#if data.classifying}
-			<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
-		{:else}
-			<form method="POST" action="?/classify">
-				<button>{t('admin.classifyButton', data.toClassify)}</button>
-			</form>
-			{#if data.classifyError}<p class="error">{t('admin.lastAttempt', data.classifyError)}</p>{/if}
-		{/if}
-	</section>
-{/if}
+{@render batch(data.classify, 'classify', t('admin.classify'), t('admin.classifyText'), t('admin.classifyButton', data.classify.n))}
+{@render batch(data.times, 'times', t('admin.times'), t('admin.timesText'), t('admin.timesButton', data.times.n))}
+
+{#snippet batch(job: { n: number; running: boolean; error: string | null }, action: string, title: string, text: string, button: string)}
+	{#if job.n || job.running}
+		<section class="card stack">
+			<h2>{title}</h2>
+			<p>{text}</p>
+			{#if job.running}
+				<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
+			{:else}
+				<form method="POST" action="?/{action}"><button>{button}</button></form>
+				{#if job.error}<p class="error">{t('admin.lastAttempt', job.error)}</p>{/if}
+			{/if}
+		</section>
+	{/if}
+{/snippet}
 
 {#if form?.examplesRemoved !== undefined}
 	<p class="notice" role="status">{t('examples.removed', form.examplesRemoved)}</p>

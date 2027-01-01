@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, describeVorlagen, isPdfInput, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { ClassifyResultSchema, ExtractionResultSchema, TimesResultSchema, TranslateResultSchema, type TimesResult, type ClassifyResult } from '#lib/recipe.ts';
+import { CLASSIFY_PROMPT, TIMES_PROMPT, TRANSLATE_PROMPT, describeVorlagen, isPdfInput, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
 import { post } from './post.ts';
-import { classifyUserPrompt, translateUserPrompt, UnavailableError, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { classifyUserPrompt, timesUserPrompt, translateUserPrompt, UnavailableError, type TimesItem, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 type JsonSchema = Record<string, unknown> & {
 	type?: string | string[];
@@ -38,6 +38,7 @@ function toStrictSchema(s: JsonSchema): JsonSchema {
 
 const recipeSchema = toStrictSchema(z.toJSONSchema(ExtractionResultSchema) as JsonSchema);
 const classifySchema = toStrictSchema(z.toJSONSchema(ClassifyResultSchema) as JsonSchema);
+const timesSchema = toStrictSchema(z.toJSONSchema(TimesResultSchema) as JsonSchema);
 const translateSchema = toStrictSchema(z.toJSONSchema(TranslateResultSchema) as JsonSchema);
 
 type Content =
@@ -114,6 +115,11 @@ export class OpenAIExtractor implements RecipeExtractor {
 
 	async classify(items: ClassifyItem[]): Promise<ClassifyResult> {
 		const a = await this.ask(CLASSIFY_PROMPT, classifyUserPrompt(items), `Einordnung von ${items.length} Rezepten`, 'einordnung', ClassifyResultSchema, classifySchema);
+		return a.data;
+	}
+
+	async estimateTimes(items: TimesItem[]): Promise<TimesResult> {
+		const a = await this.ask(TIMES_PROMPT, timesUserPrompt(items), `Zeiten von ${items.length} Rezepten`, 'zeiten', TimesResultSchema, timesSchema);
 		return a.data;
 	}
 

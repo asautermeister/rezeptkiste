@@ -28,6 +28,9 @@ Programme, die sich nur per OAuth anmelden können, gehen nicht. Der Rechner mus
 | `get_recipe` | ein Rezept mit Zutaten, Schritten und Notizen | *Alle Rezepte* |
 | `get_meal_plan` | Wochenplan, höchstens 92 Tage, auch vergangene | *Wochenplan* |
 
+Fehlt in einem Rezept die Zeit für Vorbereitung oder Garen, bekommt die KI die geschätzte
+[Gesamtzeit](funktionen.md#zeiten) und erfährt, dass es eine Schätzung ist.
+
 Die KI sieht nur Werkzeuge, deren Bereich das Token lesen darf. Den Wochenplan gibt es nur, wenn die Funktion eingeschaltet ist.
 
 ## Datenschutz und Sicherheit

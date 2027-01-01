@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, describeVorlagen, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
-import { classifyUserPrompt, translateUserPrompt, UnavailableError, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { ClassifyResultSchema, ExtractionResultSchema, TimesResultSchema, TranslateResultSchema, type TimesResult, type ClassifyResult } from '#lib/recipe.ts';
+import { CLASSIFY_PROMPT, TIMES_PROMPT, TRANSLATE_PROMPT, describeVorlagen, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { classifyUserPrompt, timesUserPrompt, translateUserPrompt, UnavailableError, type TimesItem, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 const ENDPOINT = process.env.GEMINI_ENDPOINT || 'https://generativelanguage.googleapis.com/v1beta/models/';
 
@@ -65,6 +65,7 @@ function toGeminiSchema(s: JsonSchema): Record<string, unknown> {
 
 export const geminiResponseSchema = toGeminiSchema(z.toJSONSchema(ExtractionResultSchema) as JsonSchema);
 const geminiClassifySchema = toGeminiSchema(z.toJSONSchema(ClassifyResultSchema) as JsonSchema);
+const geminiTimesSchema = toGeminiSchema(z.toJSONSchema(TimesResultSchema) as JsonSchema);
 const geminiTranslateSchema = toGeminiSchema(z.toJSONSchema(TranslateResultSchema) as JsonSchema);
 
 interface Answer<T> {
@@ -136,6 +137,11 @@ export class GeminiExtractor implements RecipeExtractor {
 			ClassifyResultSchema,
 			geminiClassifySchema
 		);
+		return a.data;
+	}
+
+	async estimateTimes(items: TimesItem[]): Promise<TimesResult> {
+		const a = await this.withFallback(TIMES_PROMPT, [{ text: timesUserPrompt(items) }], `Zeiten von ${items.length} Rezepten`, TimesResultSchema, geminiTimesSchema);
 		return a.data;
 	}
 

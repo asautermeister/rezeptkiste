@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { totalTime } from '#lib/total-time.ts';
 	import WakeLockButton from '#lib/components/WakeLockButton.svelte';
 	import { t, tagName, courseName, uiLang, uiLocale } from '#lib/i18n/t.ts';
 	import { msg } from '#lib/i18n/messages.ts';
@@ -112,6 +113,8 @@
 			return url;
 		}
 	}
+
+	let total = $derived(totalTime(r));
 
 	function minutes(m: number | null) {
 		if (!m) return null;
@@ -401,6 +404,7 @@
 				{#if minutes(r.prep_min)}<span>{t('recipe.prep')} {minutes(r.prep_min)}</span>{/if}
 				{#if minutes(r.cook_min)}<span>{t('recipe.cook')} {minutes(r.cook_min)}</span>{/if}
 				{#if minutes(r.rest_min)}<span>{t('recipe.rest')} {minutes(r.rest_min)}</span>{/if}
+				{#if total?.kind === 'estimated'}<span>{t('recipe.total', t('time.minutes', total.min))}</span>{/if}
 				{#if r.source_text}<span>{t('recipe.source')} {r.source_text}</span>{/if}
 				{#if r.source_url}<span>{t('recipe.source')} <a href={r.source_url} target="_blank" rel="noopener noreferrer">{host(r.source_url)}</a></span>{/if}
 			</p>

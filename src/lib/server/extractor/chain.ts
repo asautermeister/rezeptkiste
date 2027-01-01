@@ -1,4 +1,4 @@
-import type { ClassifyResult } from '#lib/recipe.ts';
+import type { ClassifyResult, TimesResult } from '#lib/recipe.ts';
 import {
 	UnavailableError,
 	type ClassifyItem,
@@ -6,6 +6,7 @@ import {
 	type ExtractorHints,
 	type ExtractorImage,
 	type RecipeExtractor,
+	type TimesItem,
 	type TranslateInput,
 	type TranslateOutput
 } from './types.ts';
@@ -39,6 +40,10 @@ export class ChainExtractor implements RecipeExtractor {
 
 	classify(items: ClassifyItem[]): Promise<ClassifyResult> {
 		return this.run((x) => x.classify(items));
+	}
+
+	estimateTimes(items: TimesItem[]): Promise<TimesResult> {
+		return this.run((x) => x.estimateTimes(items));
 	}
 
 	translate(content: TranslateInput, from: string, to: string): Promise<TranslateOutput> {

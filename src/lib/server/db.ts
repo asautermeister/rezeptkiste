@@ -332,7 +332,9 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 		ends_at INTEGER NOT NULL,
 		UNIQUE (person_id, key)
 	);
-	`
+	`,
+	// 19: geschätzte Gesamtzeit ohne Ruhezeit; zählt nur, solange Vorbereitung oder Garen fehlt
+	`ALTER TABLE recipes ADD COLUMN est_min INTEGER;`
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

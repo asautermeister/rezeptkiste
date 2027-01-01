@@ -8,6 +8,7 @@ import { UnavailableError } from './extractor/types.ts';
 import { getPhoto, isPdf, photoForExtraction, savePhoto } from './photos.ts';
 import {
 	applyClassification,
+	applyEstimate,
 	attachPhotos,
 	correctOriginalLang,
 	missingLanguages,
@@ -18,6 +19,7 @@ import {
 	createPendingRecipe,
 	extractedToInput,
 	recipesToClassify,
+	recipesToEstimate,
 	saveRecipe,
 	setDishPhoto,
 	setRecipeStatus
@@ -27,7 +29,7 @@ import { ImportError, loadImage, loadRecipePage, type PdfLink } from './webimpor
 
 interface JobRow {
 	id: number;
-	type: 'extract' | 'import' | 'classify' | 'mealie' | 'translate';
+	type: 'extract' | 'import' | 'classify' | 'times' | 'mealie' | 'translate';
 	recipe_id: number | null;
 	payload: string;
 	attempts: number;
@@ -326,22 +328,19 @@ async function runImport(job: JobRow) {
 	await importImage(recipeId, page, payload.createdBy);
 }
 
-/** Gang und feste Kategorien für alle noch nicht eingeordneten Rezepte nachtragen – ein Job, in Päckchen zu 25. */
-export function enqueueClassify() {
-	const open = db().prepare(`SELECT 1 FROM jobs WHERE type = 'classify' AND status IN ('queued', 'running')`).get();
-	if (!open) db().prepare(`INSERT INTO jobs (type, payload) VALUES ('classify', '{}')`).run();
+/** Läufe über alle Rezepte, denen etwas fehlt: Gang und Kategorien (classify) oder die Gesamtzeit (times) */
+type BatchType = 'classify' | 'times';
+
+const batchOpen = (type: BatchType) => !!db().prepare(`SELECT 1 FROM jobs WHERE type = ? AND status IN ('queued', 'running')`).get(type);
+
+export function enqueueBatch(type: BatchType) {
+	if (!batchOpen(type)) db().prepare(`INSERT INTO jobs (type, payload) VALUES (?, '{}')`).run(type);
 	kick();
 }
 
-export function classifyRunning() {
-	return !!db().prepare(`SELECT 1 FROM jobs WHERE type = 'classify' AND status IN ('queued', 'running')`).get();
-}
-
-export function lastClassifyError() {
-	const row = db()
-		.prepare(`SELECT status, error FROM jobs WHERE type = 'classify' ORDER BY id DESC LIMIT 1`)
-		.get() as { status: string; error: string | null } | undefined;
-	return row?.status === 'error' ? row.error : null;
+export function batchState(type: BatchType) {
+	const row = db().prepare(`SELECT status, error FROM jobs WHERE type = ? ORDER BY id DESC LIMIT 1`).get(type) as { status: string; error: string | null } | undefined;
+	return { running: batchOpen(type), error: row?.status === 'error' ? row.error : null };
 }
 
 // ---------------------------------------------------------------------------
@@ -423,6 +422,17 @@ async function runClassify() {
 		const ids = new Set(batch.map((b) => b.id));
 		for (const r of results) if (ids.has(r.id)) applyClassification(r.id, r.course, r.tags);
 		console.log(`Einordnung: ${results.length} von ${batch.length} Rezepten`);
+	}
+}
+
+async function runTimes() {
+	const open = recipesToEstimate();
+	for (let i = 0; i < open.length; i += 20) {
+		const batch = open.slice(i, i + 20);
+		const { results } = await batchExtractor().estimateTimes(batch);
+		const ids = new Set(batch.map((b) => b.id));
+		for (const r of results) if (ids.has(r.id)) applyEstimate(r.id, r.est_min);
+		console.log(`Zeiten: ${results.length} von ${batch.length} Rezepten`);
 	}
 }
 
@@ -548,6 +558,7 @@ async function tick() {
 				if (job.type === 'extract') await runExtract(job);
 				else if (job.type === 'import') await runImport(job);
 				else if (job.type === 'classify') await runClassify();
+				else if (job.type === 'times') await runTimes();
 				else if (job.type === 'mealie') await runMealie(job);
 				else if (job.type === 'translate') await runTranslate(job);
 				console.log(`Job ${job.id} fertig nach ${((Date.now() - started) / 1000).toFixed(1)} s`);
